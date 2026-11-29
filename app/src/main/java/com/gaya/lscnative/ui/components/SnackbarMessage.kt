@@ -1,6 +1,6 @@
 package com.gaya.lscnative.ui.components
 
-import androidx.annotation.StringRes
+import androidx.annotation.AnyRes
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -8,7 +8,7 @@ import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.flow.Flow
 
 data class SnackbarMessage(
-    @StringRes val resId: Int,
+    @AnyRes val resId: Int,
     val args: List<Any> = emptyList(),
     val quantity: Int? = null,
 )

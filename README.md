@@ -85,7 +85,17 @@ never leaves the phone and is stored encrypted.
   vendor app: the device firmware registers with the ThingClips cloud during
   first pairing. This app controls devices already on your network.
 - Protocol support covers local device discovery and the classic LAN control
-  protocol. Matter-paired devices are out of scope.
+  protocol (3.1, 3.3, 3.4) plus the 3.5 AES-GCM framing. The vendor's
+  post-connect session-key negotiation (`startSwapKey`) is not implemented
+  (undocumented native format); commands use the stored local key. Firmware
+  3.3 follows the interop-proven open-source path; 3.4/3.5 control should be
+  validated against a real device before relying on it.
+- Scheduled scenes use inexact alarms (no `SCHEDULE_EXACT_ALARM` permission by
+  design). In Doze the system may fire them a few minutes late; the alarm
+  chain survives boot, app update, and clock or timezone changes.
+- The per-device local key never leaves the phone. Devices change their key
+  only if they are re-paired with the vendor cloud (documented vendor
+  behavior); after re-pairing, update the key in the device screen.
 
 ## Verified environment notes
 
