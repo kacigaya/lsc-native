@@ -1,6 +1,7 @@
 package com.gaya.lscnative.core.discovery
 
 import com.gaya.lscnative.core.model.DiscoveredDevice
+import com.gaya.lscnative.core.net.LanIpv4
 import com.gaya.lscnative.core.tuya.Frame35
 import com.gaya.lscnative.core.tuya.TuyaCommand
 import com.gaya.lscnative.core.tuya.TuyaCrypto
@@ -128,6 +129,7 @@ internal fun parseDiscoveryDatagram(data: ByteArray, securityKey: ByteArray): Di
 internal fun parseDiscoveryJson(text: String): DiscoveredDevice? {
     val root = runCatching { Json.parseToJsonElement(text) }.getOrNull() as? JsonObject ?: return null
     val ip = root.stringField("ip") ?: return null
+    if (!LanIpv4.isLanLiteral(ip)) return null
     val gwId = root.stringField("gwId") ?: return null
     return DiscoveredDevice(
         ip = ip,

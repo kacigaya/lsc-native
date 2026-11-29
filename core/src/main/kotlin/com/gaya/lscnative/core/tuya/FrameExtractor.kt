@@ -15,14 +15,15 @@ class FrameExtractor(private val version: TuyaProtocolVersion) {
                 dropOne()
                 continue
             }
-            if (header.second > ClassicFrame.MAX_LENGTH_FIELD) {
+            if (header.second !in 0..ClassicFrame.MAX_LENGTH_FIELD ||
+                header.first < headerLength()
+            ) {
                 dropOne()
                 continue
             }
-            val totalLength = header.first
-            if (buffer.size < totalLength) break
-            frames += buffer.copyOfRange(0, totalLength)
-            buffer = buffer.copyOfRange(totalLength, buffer.size)
+            if (buffer.size < header.first) break
+            frames += buffer.copyOfRange(0, header.first)
+            buffer = buffer.copyOfRange(header.first, buffer.size)
         }
         return frames
     }

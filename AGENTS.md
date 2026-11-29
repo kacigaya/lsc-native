@@ -27,5 +27,5 @@ telemetry, no cloud.
 - No speculative abstractions. Standard library and AndroidX platform APIs first.
 - Dependencies are curated in `gradle/libs.versions.toml`. Ask before adding any dependency.
 - Secrets (device local keys) are stored wrapped by an Android Keystore AES-GCM key. Never log them, never write them outside `app/` storage.
-- Permissions allowed: `INTERNET` and `CHANGE_WIFI_MULTICAST_STATE` only. Both are required for raw-socket LAN communication; nothing else may be added without a recorded justification.
+- Permissions allowed: `INTERNET`, `CHANGE_WIFI_MULTICAST_STATE`, and `RECEIVE_BOOT_COMPLETED` (scene schedule restore after reboot). All three are required and documented in README.md; nothing else may be added without a recorded justification.
 - Every outbound network request in this app goes to a LAN address. Any non-LAN endpoint is a defect.
