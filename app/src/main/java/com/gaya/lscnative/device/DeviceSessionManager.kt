@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class DeviceSessionManager(
     private val connectionFactory: (StoredDevice, String) -> LanDeviceConnection,
@@ -29,6 +31,8 @@ class DeviceSessionManager(
     private val knownDevices = MutableStateFlow<Map<String, StoredDevice>>(emptyMap())
     private val devicesLoaded = CompletableDeferred<Unit>()
     private val sessions = ConcurrentHashMap<String, DeviceSession>()
+    private val deviceLocks = ConcurrentHashMap<String, Mutex>()
+    private val pendingDpsWrites = ConcurrentHashMap<String, Map<Int, DpValue>>()
 
     init {
         scope.launch {
@@ -67,15 +71,18 @@ class DeviceSessionManager(
     private suspend fun <T> useConnection(
         deviceId: String,
         operation: suspend (LanDeviceConnection) -> Result<T>,
-    ): Result<T> {
+    ): Result<T> = lockFor(deviceId).withLock {
         devicesLoaded.await()
         val live = sessions[deviceId]?.connection
         if (live != null) {
             val outcome = operation(live)
-            if (outcome.isSuccess) return outcome
+            if (outcome.isSuccess) return@withLock outcome
         }
-        return openTemporarily(deviceId, operation)
+        openTemporarily(deviceId, operation)
     }
+
+    private fun lockFor(deviceId: String): Mutex =
+        deviceLocks.computeIfAbsent(deviceId) { Mutex() }
 
     private suspend fun <T> openTemporarily(
         deviceId: String,
@@ -106,7 +113,9 @@ class DeviceSessionManager(
 
     private fun publishExchange(deviceId: String, dps: Map<Int, DpValue>) {
         val session = sessions[deviceId]
-        val merged = session?.status?.value?.dps?.plus(dps) ?: dps
+        val stored = knownDevices.value[deviceId]
+        val base = session?.status?.value?.dps ?: stored?.cachedDps ?: emptyMap()
+        val merged = base + dps
         session?.publish(DeviceStatus(deviceId, online = true, dps = merged, updatedAtMillis = System.currentTimeMillis()))
         persistCachedDps(deviceId, merged)
     }
@@ -118,9 +127,12 @@ class DeviceSessionManager(
 
     private fun persistCachedDps(deviceId: String, dps: Map<Int, DpValue>) {
         if (knownDevices.value[deviceId]?.cachedDps == dps) return
+        if (pendingDpsWrites.put(deviceId, dps) != null) return
         scope.launch {
+            delay(DPS_PERSIST_DEBOUNCE_MILLIS)
+            val latest = pendingDpsWrites.remove(deviceId) ?: return@launch
             deviceStore.mutateDevices { stored ->
-                stored.map { device -> if (device.id == deviceId) device.copy(cachedDps = dps) else device }
+                stored.map { device -> if (device.id == deviceId) device.copy(cachedDps = latest) else device }
             }
         }
     }
@@ -154,6 +166,9 @@ class DeviceSessionManager(
             publishOnline(session, device.cachedDps + initialDps)
             try {
                 supervise(session, connection)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Throwable) {
             } finally {
                 session.detach(connection)
                 session.publish(offlineStatus(session, session.status.value.dps))
@@ -176,17 +191,26 @@ class DeviceSessionManager(
             connection.incomingDps().collect { dps ->
                 publishOnline(session, session.status.value.dps + dps)
             }
+            throw IllegalStateException("connection closed")
         }
         launch {
+            var misses = 0
             while (true) {
                 delay(HEARTBEAT_INTERVAL_MILLIS)
-                val fresh = connection.queryDps().getOrThrow()
-                publishOnline(session, fresh)
+                val fresh = connection.queryDps()
+                if (fresh.isSuccess) {
+                    misses = 0
+                    publishOnline(session, fresh.getOrThrow())
+                } else if (++misses >= HEARTBEAT_MISS_LIMIT) {
+                    throw IllegalStateException("heartbeat lost")
+                }
             }
         }
     }
 
     private inner class DeviceSession(val deviceId: String) {
+        private val stateLock = Any()
+
         val status = MutableStateFlow(initialStatus())
 
         @Volatile
@@ -206,13 +230,19 @@ class DeviceSessionManager(
         }
 
         fun attach(connection: LanDeviceConnection) {
-            activeConnection = connection
+            synchronized(stateLock) {
+                activeConnection = connection
+            }
         }
 
         fun detach(connection: LanDeviceConnection) {
-            if (activeConnection === connection) {
-                activeConnection = null
-                runCatching { connection.close() }
+            synchronized(stateLock) {
+                if (activeConnection === connection) {
+                    activeConnection = null
+                    runCatching { connection.close() }
+                } else {
+                    runCatching { connection.close() }
+                }
             }
         }
 
@@ -221,17 +251,27 @@ class DeviceSessionManager(
         }
 
         fun shutdown() {
-            watcherJob?.cancel()
-            watcherJob = null
-            stopMonitor()
+            synchronized(stateLock) {
+                watcherJob?.cancel()
+                watcherJob = null
+                stopMonitorLocked()
+            }
         }
 
         private fun startMonitor() {
-            if (monitorJob?.isActive == true) return
-            monitorJob = scope.launch { maintain(this@DeviceSession) }
+            synchronized(stateLock) {
+                if (monitorJob?.isActive == true) return
+                monitorJob = scope.launch { maintain(this@DeviceSession) }
+            }
         }
 
         private fun stopMonitor() {
+            synchronized(stateLock) {
+                stopMonitorLocked()
+            }
+        }
+
+        private fun stopMonitorLocked() {
             monitorJob?.cancel()
             monitorJob = null
             activeConnection?.let { connection -> runCatching { connection.close() } }
@@ -248,5 +288,7 @@ class DeviceSessionManager(
         private const val INITIAL_BACKOFF_MILLIS = 1_000L
         private const val MAX_BACKOFF_MILLIS = 30_000L
         private const val HEARTBEAT_INTERVAL_MILLIS = 30_000L
+        private const val HEARTBEAT_MISS_LIMIT = 3
+        private const val DPS_PERSIST_DEBOUNCE_MILLIS = 3_000L
     }
 }

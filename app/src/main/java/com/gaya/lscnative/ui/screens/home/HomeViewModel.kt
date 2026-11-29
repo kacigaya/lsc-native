@@ -14,8 +14,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -35,7 +37,10 @@ class HomeViewModel(private val deviceRepository: DeviceRepository) : ViewModel(
     @OptIn(FlowPreview::class)
     val uiState: StateFlow<HomeUiState> = combine(
         deviceRepository.devices,
-        deviceRepository.devices.flatMapLatest { devices -> statusesFor(devices) },
+        deviceRepository.devices
+            .map { devices -> devices.map { device -> device.id } }
+            .distinctUntilChanged()
+            .flatMapLatest { deviceIds -> statusesFor(deviceIds) },
         scanning,
     ) { devices, statuses, isScanning ->
         HomeUiState(
@@ -45,9 +50,9 @@ class HomeViewModel(private val deviceRepository: DeviceRepository) : ViewModel(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
-    private fun statusesFor(devices: List<StoredDevice>): Flow<Map<String, DeviceStatus>> {
-        if (devices.isEmpty()) return flowOf(emptyMap())
-        val statusFlows = devices.map { device -> deviceRepository.deviceStatus(device.id) }
+    private fun statusesFor(deviceIds: List<String>): Flow<Map<String, DeviceStatus>> {
+        if (deviceIds.isEmpty()) return flowOf(emptyMap())
+        val statusFlows = deviceIds.map { deviceId -> deviceRepository.deviceStatus(deviceId) }
         return combine(statusFlows) { statuses -> statuses.associate { status -> status.deviceId to status } }
     }
 

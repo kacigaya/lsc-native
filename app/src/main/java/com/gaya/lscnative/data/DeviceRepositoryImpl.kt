@@ -13,7 +13,10 @@ import com.gaya.lscnative.device.MulticastLockOwner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.transform
 
 class DeviceRepositoryImpl(
     private val deviceStore: DeviceStore,
@@ -32,6 +35,19 @@ class DeviceRepositoryImpl(
             emitAll(scannerProvider().scan())
         } finally {
             multicastLock.release()
+        }
+    }.transform { discovered ->
+        refreshDeviceAddress(discovered)
+        emit(discovered)
+    }
+
+    private suspend fun refreshDeviceAddress(discovered: DiscoveredDevice) {
+        val stored = devices.first().firstOrNull { it.id == discovered.gwId } ?: return
+        if (stored.ip == discovered.ip) return
+        deviceStore.mutateDevices { list ->
+            list.map { device ->
+                if (device.id == discovered.gwId) device.copy(ip = discovered.ip) else device
+            }
         }
     }
 

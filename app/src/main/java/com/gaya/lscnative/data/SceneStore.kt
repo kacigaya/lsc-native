@@ -13,7 +13,7 @@ import kotlinx.serialization.json.Json
 class SceneStore(private val dataStore: DataStore<Preferences>) {
 
     fun scenes(): Flow<List<Scene>> = dataStore.data.map { prefs ->
-        prefs[SCENES_JSON_KEY]?.let(::decodeScenes) ?: emptyList()
+        prefs[SCENES_JSON_KEY]?.let { decodeScenesOrNull(it) ?: return@map emptyList() } ?: emptyList()
     }
 
     suspend fun saveScenes(scenes: List<Scene>) {
@@ -37,5 +37,8 @@ class SceneStore(private val dataStore: DataStore<Preferences>) {
         fun encodeScenes(scenes: List<Scene>): String = json.encodeToString(scenes)
 
         fun decodeScenes(raw: String): List<Scene> = json.decodeFromString(raw)
+
+        fun decodeScenesOrNull(raw: String): List<Scene>? =
+            runCatching { decodeScenes(raw) }.getOrNull()
     }
 }

@@ -19,7 +19,7 @@ internal val Context.deviceDataStore: DataStore<Preferences> by preferencesDataS
 class DeviceStore(private val dataStore: DataStore<Preferences>) {
 
     fun devices(): Flow<List<StoredDevice>> = dataStore.data.map { prefs ->
-        prefs[DEVICES_JSON_KEY]?.let(::decodeDevices) ?: emptyList()
+        prefs[DEVICES_JSON_KEY]?.let { decodeDevicesOrNull(it) ?: return@map emptyList() } ?: emptyList()
     }
 
     suspend fun saveDevices(devices: List<StoredDevice>) {
@@ -43,5 +43,8 @@ class DeviceStore(private val dataStore: DataStore<Preferences>) {
         fun encodeDevices(devices: List<StoredDevice>): String = json.encodeToString(devices)
 
         fun decodeDevices(raw: String): List<StoredDevice> = json.decodeFromString(raw)
+
+        fun decodeDevicesOrNull(raw: String): List<StoredDevice>? =
+            runCatching { decodeDevices(raw) }.getOrNull()
     }
 }
