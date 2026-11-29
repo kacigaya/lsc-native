@@ -17,7 +17,6 @@ fun dpTypeLabel(value: DpValue): String = when (value) {
     is DpValue.Text -> stringResource(R.string.dp_type_text)
 }
 
-@Composable
 fun weekdayShortLabel(day: WeekDay): String =
     DayOfWeek.of(day.ordinal + 1).getDisplayName(TextStyle.SHORT, Locale.getDefault())
 

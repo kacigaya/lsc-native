@@ -1,0 +1,619 @@
+package com.gaya.lscnative.ui.screens.scenes
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gaya.lscnative.R
+import com.gaya.lscnative.core.model.DpValue
+import com.gaya.lscnative.core.model.StoredDevice
+import com.gaya.lscnative.core.model.WeekDay
+import com.gaya.lscnative.ui.components.CollectCloseEvents
+import com.gaya.lscnative.ui.components.CollectSnackbarMessages
+import com.gaya.lscnative.ui.components.KnownDpRanges
+import com.gaya.lscnative.ui.components.dpTypeLabel
+import com.gaya.lscnative.ui.components.formatMinuteOfDay
+import com.gaya.lscnative.ui.components.weekdayShortLabel
+import kotlin.math.roundToInt
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun SceneEditScreen(viewModel: SceneEditViewModel, onBack: () -> Unit) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val devices by viewModel.devices.collectAsStateWithLifecycle()
+    val addAction by viewModel.addAction.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    CollectSnackbarMessages(snackbarHostState, viewModel.uiMessages)
+    CollectCloseEvents(viewModel.closeEvents, onBack)
+    var showDelete by rememberSaveable { mutableStateOf(false) }
+    var showTimePicker by rememberSaveable { mutableStateOf(false) }
+    var menuOpen by rememberSaveable { mutableStateOf(false) }
+
+    val canSave = state.name.isNotBlank() && state.actions.isNotEmpty()
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = if (viewModel.isNew) {
+                            stringResource(R.string.scene_edit_new_title)
+                        } else {
+                            state.name
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.action_back),
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = viewModel::save, enabled = canSave) {
+                        Icon(
+                            imageVector = Icons.Filled.Check,
+                            contentDescription = stringResource(R.string.action_save),
+                        )
+                    }
+                    if (!viewModel.isNew) {
+                        IconButton(onClick = { menuOpen = true }) {
+                            Icon(
+                                imageVector = Icons.Filled.MoreVert,
+                                contentDescription = stringResource(R.string.action_more),
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = menuOpen,
+                            onDismissRequest = { menuOpen = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = stringResource(R.string.action_delete),
+                                        color = MaterialTheme.colorScheme.error,
+                                    )
+                                },
+                                onClick = {
+                                    menuOpen = false
+                                    showDelete = true
+                                },
+                            )
+                        }
+                    }
+                },
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            OutlinedTextField(
+                value = state.name,
+                onValueChange = viewModel::setName,
+                singleLine = true,
+                label = { Text(stringResource(R.string.scene_name_label)) },
+                isError = state.name.isBlank(),
+                supportingText = {
+                    if (state.name.isBlank()) Text(stringResource(R.string.scene_name_support))
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            ActionsSection(
+                state = state,
+                devices = devices,
+                onRemove = viewModel::removeAction,
+                onAddAction = viewModel::startAddAction,
+            )
+            ScheduleSection(
+                state = state,
+                onEnabled = viewModel::setScheduleEnabled,
+                onToggleDay = viewModel::toggleScheduleDay,
+                onPickTime = { showTimePicker = true },
+            )
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+
+    addAction?.let { action ->
+        AddActionDialog(
+            action = action,
+            devices = devices,
+            onPickDevice = viewModel::pickDevice,
+            onPickDp = viewModel::pickDp,
+            onManualDpChange = viewModel::setManualDpId,
+            onUseManualDp = viewModel::useManualDpId,
+            onBoolValue = viewModel::setBoolValue,
+            onIntValue = viewModel::setIntValue,
+            onDecimalValue = viewModel::setDecimalValue,
+            onTextValue = viewModel::setTextValue,
+            onConfirm = viewModel::confirmAddAction,
+            onCancel = viewModel::cancelAddAction,
+        )
+    }
+
+    if (showTimePicker) {
+        TimePickerDialog(
+            minuteOfDay = state.scheduleMinuteOfDay,
+            onConfirm = { hour, minute ->
+                showTimePicker = false
+                viewModel.setScheduleTime(hour, minute)
+            },
+            onDismiss = { showTimePicker = false },
+        )
+    }
+
+    if (showDelete) {
+        AlertDialog(
+            onDismissRequest = { showDelete = false },
+            title = { Text(stringResource(R.string.scene_delete_title)) },
+            text = { Text(stringResource(R.string.scene_delete_body, state.name)) },
+            confirmButton = {
+                TextButton(
+                    onClick = viewModel::delete,
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error,
+                    ),
+                ) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDelete = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun ActionsSection(
+    state: SceneEditUiState,
+    devices: List<StoredDevice>,
+    onRemove: (Int) -> Unit,
+    onAddAction: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.scene_actions_title),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        if (state.actions.isEmpty()) {
+            Text(
+                text = stringResource(R.string.scene_no_actions),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        state.actions.forEachIndexed { index, action ->
+            val device = devices.firstOrNull { it.id == action.deviceId }
+            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(vertical = 12.dp),
+                    ) {
+                        Text(
+                            text = device?.name ?: action.deviceId,
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.action_dp_value,
+                                action.dpId,
+                                action.value.render(),
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    IconButton(onClick = { onRemove(index) }) {
+                        Icon(
+                            imageVector = Icons.Filled.Delete,
+                            contentDescription = stringResource(R.string.action_delete),
+                        )
+                    }
+                }
+            }
+        }
+        OutlinedButton(onClick = onAddAction, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Filled.Add, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.action_add_action))
+        }
+    }
+}
+
+@Composable
+private fun ScheduleSection(
+    state: SceneEditUiState,
+    onEnabled: (Boolean) -> Unit,
+    onToggleDay: (WeekDay) -> Unit,
+    onPickTime: () -> Unit,
+) {
+    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.schedule_enabled_label),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = stringResource(R.string.schedule_enabled_support),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(checked = state.scheduleEnabled, onCheckedChange = onEnabled)
+            }
+            if (state.scheduleEnabled) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.schedule_time_label),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = formatMinuteOfDay(state.scheduleMinuteOfDay),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    TextButton(onClick = onPickTime) {
+                        Text(stringResource(R.string.schedule_change_time))
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.schedule_days_title),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    WeekDay.entries.forEach { day ->
+                        FilterChip(
+                            selected = day in state.scheduleDays,
+                            onClick = { onToggleDay(day) },
+                            label = { Text(weekdayShortLabel(day)) },
+                        )
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.schedule_days_support),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TimePickerDialog(
+    minuteOfDay: Int,
+    onConfirm: (Int, Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val timeState = rememberTimePickerState(
+        initialHour = minuteOfDay / 60,
+        initialMinute = minuteOfDay % 60,
+        is24Hour = true,
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.scene_time_title)) },
+        text = { TimePicker(state = timeState) },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(timeState.hour, timeState.minute) },
+            ) {
+                Text(stringResource(R.string.action_ok))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun AddActionDialog(
+    action: AddActionState,
+    devices: List<StoredDevice>,
+    onPickDevice: (String) -> Unit,
+    onPickDp: (Int) -> Unit,
+    onManualDpChange: (String) -> Unit,
+    onUseManualDp: () -> Unit,
+    onBoolValue: (Boolean) -> Unit,
+    onIntValue: (String) -> Unit,
+    onDecimalValue: (String) -> Unit,
+    onTextValue: (String) -> Unit,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    val device = devices.firstOrNull { it.id == action.deviceId }
+    when {
+        action.deviceId == null -> {
+            AlertDialog(
+                onDismissRequest = onCancel,
+                title = { Text(stringResource(R.string.add_action_choose_device)) },
+                text = {
+                    Column {
+                        if (devices.isEmpty()) {
+                            Text(stringResource(R.string.add_action_no_devices))
+                        } else {
+                            devices.forEach { candidate ->
+                                Text(
+                                    text = candidate.name,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onPickDevice(candidate.id) }
+                                        .padding(vertical = 14.dp),
+                                )
+                            }
+                        }
+                    }
+                },
+                confirmButton = {},
+                dismissButton = {
+                    TextButton(onClick = onCancel) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                },
+            )
+        }
+
+        action.dpId == null -> {
+            AlertDialog(
+                onDismissRequest = onCancel,
+                title = { Text(stringResource(R.string.add_action_choose_dp)) },
+                text = {
+                    Column {
+                        val dps = device?.cachedDps ?: emptyMap()
+                        if (dps.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.add_action_no_dps),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else {
+                            dps.toSortedMap().forEach { (dpId, value) ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onPickDp(dpId) }
+                                        .padding(vertical = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column {
+                                        Text(
+                                            text = stringResource(R.string.dp_label, dpId),
+                                            style = MaterialTheme.typography.bodyLarge,
+                                        )
+                                        Text(
+                                            text = stringResource(
+                                                R.string.dp_type_value,
+                                                dpTypeLabel(value),
+                                                value.render(),
+                                            ),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedTextField(
+                            value = action.manualDpId,
+                            onValueChange = onManualDpChange,
+                            singleLine = true,
+                            label = { Text(stringResource(R.string.add_action_manual_dp_label)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = onUseManualDp,
+                        enabled = action.manualDpId.isNotBlank(),
+                    ) {
+                        Text(stringResource(R.string.add_action_use_manual_dp))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = onCancel) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                },
+            )
+        }
+
+        else -> {
+            val cached = device?.cachedDps?.get(action.dpId)
+            val canConfirm = when (cached) {
+                is DpValue.Integer -> action.intValue.toLongOrNull() != null
+                is DpValue.Decimal -> action.decimalValue.toDoubleOrNull() != null
+                is DpValue.Bool -> true
+                is DpValue.Text -> action.textValue.isNotBlank()
+                null -> action.textValue.isNotBlank()
+            }
+            AlertDialog(
+                onDismissRequest = onCancel,
+                title = { Text(stringResource(R.string.add_action_set_value)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = stringResource(R.string.dp_label, action.dpId),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        when (cached) {
+                            is DpValue.Bool -> Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = stringResource(R.string.dp_type_bool),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Switch(checked = action.boolValue, onCheckedChange = onBoolValue)
+                            }
+
+                            is DpValue.Integer -> {
+                                val range = KnownDpRanges.sliderRange(action.dpId)
+                                if (range != null) {
+                                    val sliderValue = (
+                                        action.intValue.toFloatOrNull() ?: range.start
+                                        ).coerceIn(range.start, range.endInclusive)
+                                    Text(
+                                        text = sliderValue.roundToInt().toString(),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                    Slider(
+                                        value = sliderValue,
+                                        onValueChange = { value ->
+                                            onIntValue(value.roundToInt().toString())
+                                        },
+                                        valueRange = range,
+                                    )
+                                } else {
+                                    OutlinedTextField(
+                                        value = action.intValue,
+                                        onValueChange = onIntValue,
+                                        singleLine = true,
+                                        label = { Text(stringResource(R.string.dp_value_label)) },
+                                        keyboardOptions = KeyboardOptions(
+                                            keyboardType = KeyboardType.Number,
+                                        ),
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                            }
+
+                            is DpValue.Decimal -> OutlinedTextField(
+                                value = action.decimalValue,
+                                onValueChange = onDecimalValue,
+                                singleLine = true,
+                                label = { Text(stringResource(R.string.dp_value_label)) },
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Number,
+                                ),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+
+                            is DpValue.Text -> OutlinedTextField(
+                                value = action.textValue,
+                                onValueChange = onTextValue,
+                                singleLine = true,
+                                label = { Text(stringResource(R.string.dp_value_label)) },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+
+                            null -> OutlinedTextField(
+                                value = action.textValue,
+                                onValueChange = onTextValue,
+                                singleLine = true,
+                                label = { Text(stringResource(R.string.dp_value_label)) },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = onConfirm, enabled = canConfirm) {
+                        Text(stringResource(R.string.action_add))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = onCancel) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                },
+            )
+        }
+    }
+}
