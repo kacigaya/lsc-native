@@ -5,43 +5,50 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 object KnownDpRanges {
-    const val BRIGHTNESS_MIN = 25
-    const val BRIGHTNESS_MAX = 255
+    const val BRIGHTNESS_MIN = 10
+    const val BRIGHTNESS_MAX = 1000
     const val COLOUR_TEMPERATURE_MIN = 0
-    const val COLOUR_TEMPERATURE_MAX = 255
+    const val COLOUR_TEMPERATURE_MAX = 1000
 
-    val brightnessDpIds = setOf(20, 22)
+    val brightnessDpIds = setOf(22)
     val colourTemperatureDpIds = setOf(23)
 
     fun isBrightness(dpId: Int): Boolean = dpId in brightnessDpIds
 
-    fun sliderRange(dpId: Int): ClosedFloatingPointRange<Float>? = when {
-        dpId in brightnessDpIds -> BRIGHTNESS_MIN.toFloat()..BRIGHTNESS_MAX.toFloat()
-        dpId in colourTemperatureDpIds -> COLOUR_TEMPERATURE_MIN.toFloat()..COLOUR_TEMPERATURE_MAX.toFloat()
-        else -> null
+    fun sliderRange(dpId: Int, current: Long? = null): ClosedFloatingPointRange<Float>? {
+        val base = when {
+            dpId in brightnessDpIds -> BRIGHTNESS_MIN.toFloat()..BRIGHTNESS_MAX.toFloat()
+            dpId in colourTemperatureDpIds -> COLOUR_TEMPERATURE_MIN.toFloat()..COLOUR_TEMPERATURE_MAX.toFloat()
+            else -> return null
+        }
+        val value = current?.toFloat() ?: return base
+        return if (value > base.endInclusive) base.start..value else base
     }
 }
 
 const val COLOUR_DP_ID = 24
-
-const val COLOUR_HEX_PATTERN_RRGGBBHHHHSS = 12
+const val LIGHT_SWITCH_DP_ID = 20
+const val WORK_MODE_DP_ID = 21
+const val WORK_MODE_COLOUR = "colour"
+const val COLOUR_HEX_LENGTH_RRGGBBHHHHSSVV = 14
 
 fun looksLikeTuyaColourHex(value: String): Boolean =
-    value.length == COLOUR_HEX_PATTERN_RRGGBBHHHHSS &&
+    value.length == COLOUR_HEX_LENGTH_RRGGBBHHHHSSVV &&
         value.all { char -> char.isDigit() || char in 'a'..'f' || char in 'A'..'F' }
 
-fun tuyaColourHexRRGGBBHHHHSS(hue: Int, saturation: Int): String {
+fun tuyaColourHex(hue: Int, saturation: Int): String {
     val clampedHue = hue.coerceIn(0, 360)
     val clampedSaturation = saturation.coerceIn(0, 255)
     val rgb = hsvToRgb(clampedHue, clampedSaturation, 255)
     return String.format(
         Locale.ROOT,
-        "%02x%02x%02x%04x%02x",
+        "%02x%02x%02x%04x%02x%02x",
         rgb[0],
         rgb[1],
         rgb[2],
         clampedHue,
         clampedSaturation,
+        255,
     )
 }
 

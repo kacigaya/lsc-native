@@ -61,6 +61,9 @@ import com.gaya.lscnative.core.model.StoredDevice
 import com.gaya.lscnative.ui.components.CollectCloseEvents
 import com.gaya.lscnative.ui.components.CollectSnackbarMessages
 import com.gaya.lscnative.ui.components.COLOUR_DP_ID
+import com.gaya.lscnative.ui.components.LIGHT_SWITCH_DP_ID
+import com.gaya.lscnative.ui.components.WORK_MODE_COLOUR
+import com.gaya.lscnative.ui.components.WORK_MODE_DP_ID
 import com.gaya.lscnative.ui.components.ExpandableSection
 import com.gaya.lscnative.ui.components.KnownDpRanges
 import com.gaya.lscnative.ui.components.StatusChip
@@ -69,7 +72,7 @@ import com.gaya.lscnative.ui.components.dpTypeLabel
 import com.gaya.lscnative.ui.components.hueFromTuyaColourHex
 import com.gaya.lscnative.ui.components.hueSwatch
 import com.gaya.lscnative.ui.components.looksLikeTuyaColourHex
-import com.gaya.lscnative.ui.components.tuyaColourHexRRGGBBHHHHSS
+import com.gaya.lscnative.ui.components.tuyaColourHex
 import java.text.DateFormat
 import java.util.Date
 import kotlin.math.roundToInt
@@ -263,7 +266,7 @@ private fun ControlsSection(
                     onCheckedChange = { checked -> onSetDp(dpId, DpValue.Bool(checked)) },
                 )
                 is DpValue.Integer -> {
-                    val range = KnownDpRanges.sliderRange(dpId)
+                    val range = KnownDpRanges.sliderRange(dpId, (current as? DpValue.Integer)?.value)
                     if (range != null) {
                         SliderDpRow(
                             dpId = dpId,
@@ -280,7 +283,15 @@ private fun ControlsSection(
                         ColourDpRow(
                             dpId = dpId,
                             value = (current as? DpValue.Text)?.value ?: cachedValue.value,
-                            onSend = { hex -> onSetDp(dpId, DpValue.Text(hex)) },
+                            onSend = { hex ->
+                                if (device.cachedDps.containsKey(WORK_MODE_DP_ID)) {
+                                    onSetDp(WORK_MODE_DP_ID, DpValue.Text(WORK_MODE_COLOUR))
+                                }
+                                if (device.cachedDps.containsKey(LIGHT_SWITCH_DP_ID)) {
+                                    onSetDp(LIGHT_SWITCH_DP_ID, DpValue.Bool(true))
+                                }
+                                onSetDp(dpId, DpValue.Text(hex))
+                            },
                         )
                     } else {
                         GenericDpRow(dpId = dpId, current = current, onSend = onSetDp)
@@ -408,7 +419,7 @@ private fun ColourDpRow(dpId: Int, value: String, onSend: (String) -> Unit) {
             value = hue,
             onValueChange = { dragging -> hue = dragging },
             valueRange = 0f..360f,
-            onValueChangeFinished = { onSend(tuyaColourHexRRGGBBHHHHSS(hue.roundToInt(), 255)) },
+            onValueChangeFinished = { onSend(tuyaColourHex(hue.roundToInt(), 255)) },
         )
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             colourPresets.chunked(4).forEach { rowPresets ->
@@ -438,7 +449,7 @@ private fun ColourDpRow(dpId: Int, value: String, onSend: (String) -> Unit) {
                                     ),
                                 ) {
                                     hue = preset.hue.toFloat()
-                                    onSend(tuyaColourHexRRGGBBHHHHSS(preset.hue, 255))
+                                    onSend(tuyaColourHex(preset.hue, 255))
                                 },
                         )
                     }
