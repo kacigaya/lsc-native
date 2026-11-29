@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LSC Native</string>
+
+    <string name="nav_devices">Devices</string>
+    <string name="nav_scenes">Scenes</string>
+    <string name="nav_settings">Settings</string>
+
+    <string name="action_refresh">Refresh</string>
+    <string name="action_back">Back</string>
+    <string name="action_add">Add</string>
+    <string name="action_add_device">Add device</string>
+    <string name="action_add_first_device">Add first device</string>
+    <string name="action_add_action">Add action</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_ok">OK</string>
+    <string name="action_rename">Rename device</string>
+    <string name="action_save">Save</string>
+    <string name="action_send">Send</string>
+    <string name="action_show">Show</string>
+    <string name="action_hide">Hide</string>
+    <string name="action_scan_again">Scan again</string>
+    <string name="action_more">More options</string>
+    <string name="action_choose_other_device">Choose a different device</string>
+
+    <string name="home_empty_title">No devices yet</string>
+    <string name="home_empty_body">LSC Native discovers LSC smart devices directly on your Wi-Fi network and controls them locally. Nothing ever leaves your network.</string>
+
+    <string name="state_on">On</string>
+    <string name="state_off">Off</string>
+    <string name="state_brightness_percent">Brightness %1$d%%</string>
+    <string name="percent_format">%1$d%%</string>
+    <plurals name="state_dp_count">
+        <item quantity="one">%1$d data point</item>
+        <item quantity="other">%1$d data points</item>
+    </plurals>
+
+    <string name="scan_title">Scanning local network…</string>
+    <string name="scan_hint">Make sure your phone and the device are on the same Wi-Fi network.</string>
+    <string name="scan_finished">Scan finished</string>
+    <string name="scan_failed">Scan failed: %1$s</string>
+    <string name="scan_found">Discovered devices</string>
+
+    <string name="add_title">Add device</string>
+    <string name="add_selected_device">Selected device</string>
+    <string name="add_added">Added</string>
+    <string name="add_name_label">Name</string>
+    <string name="add_name_support">Required</string>
+    <string name="add_local_key_label">Local key</string>
+    <string name="add_local_key_support">Comes from the vendor ecosystem export of this device. It is stored on this phone only.</string>
+    <string name="add_test_connection">Test connection</string>
+    <string name="add_testing">Testing connection…</string>
+    <string name="add_test_failed">Connection failed: %1$s</string>
+    <string name="add_test_success">Connection successful</string>
+    <string name="add_test_preview">Current data points</string>
+    <string name="add_device_button">Add device</string>
+    <string name="add_test_first">Test the connection first</string>
+    <string name="add_device_added">Device added</string>
+    <string name="add_device_failed">Failed to add device: %1$s</string>
+
+    <string name="manual_entry_title">Manual entry</string>
+    <string name="manual_entry_ip_label">IP address</string>
+    <string name="manual_entry_device_id_label">Device ID</string>
+    <string name="manual_entry_version_label">Protocol version</string>
+    <string name="manual_entry_use">Use this device</string>
+
+    <string name="device_not_found">Device not found</string>
+    <string name="device_online">Online</string>
+    <string name="device_offline">Offline</string>
+    <string name="device_last_update">Last update: %1$s</string>
+    <string name="device_last_update_none">Not updated yet</string>
+    <string name="device_info_title">Device info</string>
+    <string name="device_ip_label">IP address</string>
+    <string name="device_id_label">Device ID</string>
+    <string name="device_product_id_label">Product ID</string>
+    <string name="device_mac_label">MAC address</string>
+    <string name="device_version_label">Protocol version</string>
+    <string name="device_raw_dps_title">Raw data points</string>
+    <string name="device_raw_dps_empty">No data points cached yet</string>
+    <string name="device_delete_title">Delete device?</string>
+    <string name="device_delete_body">This permanently removes %1$s and its local key from this phone.</string>
+    <string name="device_renamed">Device renamed</string>
+    <string name="command_sent">Command sent</string>
+    <string name="command_failed">Command failed: %1$s</string>
+
+    <string name="dp_label">DP %1$d</string>
+    <string name="dp_type_bool">Switch</string>
+    <string name="dp_type_int">Number</string>
+    <string name="dp_type_decimal">Decimal</string>
+    <string name="dp_type_text">Text</string>
+    <string name="dp_type_value">%1$s · %2$s</string>
+    <string name="dp_brightness_label">Brightness</string>
+    <string name="dp_colour_temperature_label">Colour temperature</string>
+    <string name="dp_value_label">Value</string>
+    <string name="dp_colour_hue_label">Hue</string>
+    <string name="cd_colour_preset">Preset colour %1$d</string>
+    <string name="value_unknown">Unknown</string>
+
+    <string name="scenes_empty_title">No scenes yet</string>
+    <string name="scenes_empty_body">Scenes group device actions so you can run them together or let them run automatically on chosen days and times.</string>
+    <string name="scene_create">Create scene</string>
+    <string name="scene_edit_new_title">New scene</string>
+    <string name="cd_run_scene">Run scene</string>
+    <plurals name="scene_ran">
+        <item quantity="one">%1$d action applied</item>
+        <item quantity="other">%1$d actions applied</item>
+    </plurals>
+    <string name="scene_failed">Scene failed: %1$s</string>
+    <plurals name="scene_action_count">
+        <item quantity="one">%1$d action</item>
+        <item quantity="other">%1$d actions</item>
+    </plurals>
+    <string name="schedule_manual">Manual</string>
+    <string name="schedule_days_time">%1$s %2$s</string>
+    <string name="schedule_daily">Every day %1$s</string>
+
+    <string name="scene_name_label">Name</string>
+    <string name="scene_name_support">Required</string>
+    <string name="scene_actions_title">Actions</string>
+    <string name="scene_no_actions">No actions yet. Add at least one action to save this scene.</string>
+    <string name="action_dp_value">DP %1$d · %2$s</string>
+    <string name="scene_delete_title">Delete scene?</string>
+    <string name="scene_delete_body">This permanently deletes the scene %1$s.</string>
+    <string name="scene_save_failed">Failed to save scene: %1$s</string>
+    <string name="scene_time_title">Pick a time</string>
+
+    <string name="add_action_choose_device">Choose a device</string>
+    <string name="add_action_choose_dp">Choose a data point</string>
+    <string name="add_action_manual_dp_label">Or enter a data point ID</string>
+    <string name="add_action_use_manual_dp">Use this ID</string>
+    <string name="add_action_no_devices">Add a device first to create actions.</string>
+    <string name="add_action_no_dps">No data points cached for this device. Enter a data point ID manually.</string>
+    <string name="add_action_set_value">Set the value</string>
+
+    <string name="schedule_section_title">Schedule</string>
+    <string name="schedule_enabled_label">Scheduled</string>
+    <string name="schedule_enabled_support">Runs the scene automatically at the chosen time</string>
+    <string name="schedule_time_label">Time</string>
+    <string name="schedule_change_time">Change</string>
+    <string name="schedule_days_title">Days</string>
+    <string name="schedule_days_support">Runs every day when no day is selected</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance_title">Appearance</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_dynamic_color_label">Dynamic color</string>
+    <string name="settings_dynamic_color_support">Requires Android 12</string>
+    <string name="settings_dynamic_color_desc">Use colors based on your wallpaper</string>
+    <string name="settings_about_title">About</string>
+    <string name="settings_app_name_label">App name</string>
+    <string name="settings_version_label">Version</string>
+    <string name="settings_version_value">0.1.0</string>
+    <string name="settings_privacy_title">Privacy</string>
+    <string name="settings_privacy_body">LSC Native works entirely on your local network. There is no account, no telemetry, and no cloud service; all communication stays on your network.</string>
+    <string name="settings_permissions_title">Permissions</string>
+    <string name="permission_internet_label">Internet</string>
+    <string name="permission_internet_name">android.permission.INTERNET</string>
+    <string name="permission_internet_why">Opens direct connections to devices on your Wi-Fi network.</string>
+    <string name="permission_multicast_label">Multicast</string>
+    <string name="permission_multicast_name">android.permission.CHANGE_WIFI_MULTICAST_STATE</string>
+    <string name="permission_multicast_why">Sends the local discovery broadcast that finds devices on your network.</string>
+
+    <string name="category_plug">Plug</string>
+    <string name="category_light">Light</string>
+    <string name="category_strip">Strip</string>
+    <string name="category_sensor">Sensor</string>
+    <string name="category_camera">Camera</string>
+    <string name="category_other">Other</string>
+</resources>

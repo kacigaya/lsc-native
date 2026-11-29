@@ -1,0 +1,67 @@
+package com.gaya.lscnative.ui.screens.home
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.gaya.lscnative.R
+import com.gaya.lscnative.core.model.DeviceStatus
+import com.gaya.lscnative.core.model.StoredDevice
+import com.gaya.lscnative.core.tuya.DeviceRepository
+import com.gaya.lscnative.ui.components.SnackbarMessage
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class HomeUiState(
+    val devices: List<StoredDevice> = emptyList(),
+    val statuses: Map<String, DeviceStatus> = emptyMap(),
+    val scanning: Boolean = false,
+)
+
+class HomeViewModel(private val deviceRepository: DeviceRepository) : ViewModel() {
+
+    private val scanning = MutableStateFlow(false)
+    private val messages = Channel<SnackbarMessage>(Channel.BUFFERED)
+    val uiMessages: Flow<SnackbarMessage> = messages.receiveAsFlow()
+
+    @OptIn(FlowPreview::class)
+    val uiState: StateFlow<HomeUiState> = combine(
+        deviceRepository.devices,
+        deviceRepository.devices.flatMapLatest { devices -> statusesFor(devices) },
+        scanning,
+    ) { devices, statuses, isScanning ->
+        HomeUiState(
+            devices = devices.sortedBy { device -> device.name.lowercase() },
+            statuses = statuses,
+            scanning = isScanning,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+
+    private fun statusesFor(devices: List<StoredDevice>): Flow<Map<String, DeviceStatus>> {
+        if (devices.isEmpty()) return flowOf(emptyMap())
+        val statusFlows = devices.map { device -> deviceRepository.deviceStatus(device.id) }
+        return combine(statusFlows) { statuses -> statuses.associate { status -> status.deviceId to status } }
+    }
+
+    fun rescan() {
+        if (scanning.value) return
+        scanning.value = true
+        viewModelScope.launch {
+            try {
+                deviceRepository.scanResults().collect { }
+            } catch (error: Exception) {
+                messages.send(SnackbarMessage(R.string.scan_failed, listOf(error.message ?: "")))
+            } finally {
+                scanning.value = false
+            }
+        }
+    }
+}

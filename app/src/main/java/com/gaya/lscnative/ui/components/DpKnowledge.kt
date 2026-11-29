@@ -1,0 +1,94 @@
+package com.gaya.lscnative.ui.components
+
+import androidx.compose.ui.graphics.Color
+import java.util.Locale
+import kotlin.math.roundToInt
+
+object KnownDpRanges {
+    const val BRIGHTNESS_MIN = 25
+    const val BRIGHTNESS_MAX = 255
+    const val COLOUR_TEMPERATURE_MIN = 0
+    const val COLOUR_TEMPERATURE_MAX = 255
+
+    val brightnessDpIds = setOf(20, 22)
+    val colourTemperatureDpIds = setOf(23)
+
+    fun isBrightness(dpId: Int): Boolean = dpId in brightnessDpIds
+
+    fun sliderRange(dpId: Int): ClosedFloatingPointRange<Float>? = when {
+        dpId in brightnessDpIds -> BRIGHTNESS_MIN.toFloat()..BRIGHTNESS_MAX.toFloat()
+        dpId in colourTemperatureDpIds -> COLOUR_TEMPERATURE_MIN.toFloat()..COLOUR_TEMPERATURE_MAX.toFloat()
+        else -> null
+    }
+}
+
+const val COLOUR_DP_ID = 24
+
+const val COLOUR_HEX_PATTERN_RRGGBBHHHHSS = 12
+
+fun looksLikeTuyaColourHex(value: String): Boolean =
+    value.length == COLOUR_HEX_PATTERN_RRGGBBHHHHSS &&
+        value.all { char -> char.isDigit() || char in 'a'..'f' || char in 'A'..'F' }
+
+fun tuyaColourHexRRGGBBHHHHSS(hue: Int, saturation: Int): String {
+    val clampedHue = hue.coerceIn(0, 360)
+    val clampedSaturation = saturation.coerceIn(0, 255)
+    val rgb = hsvToRgb(clampedHue, clampedSaturation, 255)
+    return String.format(
+        Locale.ROOT,
+        "%02x%02x%02x%04x%02x",
+        rgb[0],
+        rgb[1],
+        rgb[2],
+        clampedHue,
+        clampedSaturation,
+    )
+}
+
+fun hueFromTuyaColourHex(hex: String): Int? {
+    if (!looksLikeTuyaColourHex(hex)) return null
+    return hex.substring(6, 10).toIntOrNull(16)?.coerceIn(0, 360)
+}
+
+fun hueSwatch(hue: Int): Color {
+    val rgb = hsvToRgb(hue.coerceIn(0, 360), 255, 255)
+    return Color(
+        red = rgb[0] / 255f,
+        green = rgb[1] / 255f,
+        blue = rgb[2] / 255f,
+    )
+}
+
+private fun hsvToRgb(hue: Int, saturation: Int, value: Int): IntArray {
+    val sat = saturation / 255.0
+    val bright = value / 255.0
+    val chroma = bright * sat
+    val secondary = chroma * (1 - kotlin.math.abs(((hue / 60.0) % 2) - 1))
+    val match = bright - chroma
+    val rgb = when {
+        hue < 60 -> doubleArrayOf(chroma, secondary, 0.0)
+        hue < 120 -> doubleArrayOf(secondary, chroma, 0.0)
+        hue < 180 -> doubleArrayOf(0.0, chroma, secondary)
+        hue < 240 -> doubleArrayOf(0.0, secondary, chroma)
+        hue < 300 -> doubleArrayOf(secondary, 0.0, chroma)
+        else -> doubleArrayOf(chroma, 0.0, secondary)
+    }
+    return intArrayOf(
+        ((rgb[0] + match) * 255).roundToInt(),
+        ((rgb[1] + match) * 255).roundToInt(),
+        ((rgb[2] + match) * 255).roundToInt(),
+    )
+}
+
+data class ColourPreset(val hue: Int, val swatch: Color)
+
+val colourPresets: List<ColourPreset> = listOf(
+    ColourPreset(0, Color(0xFFF44336)),
+    ColourPreset(30, Color(0xFFFF9800)),
+    ColourPreset(60, Color(0xFFFFEB3B)),
+    ColourPreset(120, Color(0xFF4CAF50)),
+    ColourPreset(180, Color(0xFF00BCD4)),
+    ColourPreset(240, Color(0xFF3F51B5)),
+    ColourPreset(285, Color(0xFF9C27B0)),
+    ColourPreset(330, Color(0xFFE91E63)),
+)

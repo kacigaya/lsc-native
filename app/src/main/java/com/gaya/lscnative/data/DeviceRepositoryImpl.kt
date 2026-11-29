@@ -1,0 +1,112 @@
+package com.gaya.lscnative.data
+
+import com.gaya.lscnative.core.TuyaProtocolVersion
+import com.gaya.lscnative.core.discovery.LanScanner
+import com.gaya.lscnative.core.model.DeviceCategory
+import com.gaya.lscnative.core.model.DeviceStatus
+import com.gaya.lscnative.core.model.DiscoveredDevice
+import com.gaya.lscnative.core.model.DpValue
+import com.gaya.lscnative.core.model.StoredDevice
+import com.gaya.lscnative.core.tuya.DeviceRepository
+import com.gaya.lscnative.core.tuya.LanDeviceConnection
+import com.gaya.lscnative.device.DeviceSessionManager
+import com.gaya.lscnative.device.MulticastLockOwner
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+
+class DeviceRepositoryImpl(
+    private val deviceStore: DeviceStore,
+    private val keyVault: KeyVault,
+    private val sessionManager: DeviceSessionManager,
+    private val connectionFactory: (StoredDevice, String) -> LanDeviceConnection,
+    private val scannerProvider: () -> LanScanner,
+    private val multicastLock: MulticastLockOwner,
+) : DeviceRepository {
+
+    override val devices: Flow<List<StoredDevice>> = deviceStore.devices()
+
+    override fun scanResults(): Flow<DiscoveredDevice> = flow {
+        multicastLock.acquire()
+        try {
+            emitAll(scannerProvider().scan())
+        } finally {
+            multicastLock.release()
+        }
+    }
+
+    override fun deviceStatus(deviceId: String): Flow<DeviceStatus> = sessionManager.status(deviceId)
+
+    override suspend fun addDevice(
+        discovered: DiscoveredDevice,
+        name: String,
+        localKey: String,
+    ): Result<StoredDevice> = try {
+        val device = StoredDevice(
+            id = discovered.gwId,
+            name = name,
+            ip = discovered.ip,
+            localKeyEncrypted = keyVault.seal(localKey),
+            productId = discovered.productId,
+            mac = discovered.mac,
+            protocolVersion = TuyaProtocolVersion.fromWire(discovered.version) ?: TuyaProtocolVersion.V3_3,
+            category = DeviceCategory.OTHER,
+        )
+        deviceStore.mutateDevices { stored -> stored.filter { it.id != device.id } + device }
+        sessionManager.invalidate(device.id)
+        Result.success(device)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (throwable: Throwable) {
+        Result.failure(throwable)
+    }
+
+    override suspend fun testConnection(
+        discovered: DiscoveredDevice,
+        localKey: String,
+    ): Result<Map<Int, DpValue>> {
+        val probe = StoredDevice(
+            id = discovered.gwId,
+            name = "",
+            ip = discovered.ip,
+            productId = discovered.productId,
+            mac = discovered.mac,
+            protocolVersion = TuyaProtocolVersion.fromWire(discovered.version) ?: TuyaProtocolVersion.V3_3,
+        )
+        val connection = connectionFactory(probe, localKey)
+        return try {
+            connection.open().getOrThrow()
+            connection.queryDps()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (throwable: Throwable) {
+            Result.failure(throwable)
+        } finally {
+            runCatching { connection.close() }
+        }
+    }
+
+    override suspend fun removeDevice(deviceId: String) {
+        deviceStore.mutateDevices { stored -> stored.filter { it.id != deviceId } }
+        sessionManager.invalidate(deviceId)
+    }
+
+    override suspend fun renameDevice(deviceId: String, name: String) {
+        deviceStore.mutateDevices { stored ->
+            stored.map { device -> if (device.id == deviceId) device.copy(name = name) else device }
+        }
+    }
+
+    override suspend fun setCategory(deviceId: String, category: DeviceCategory) {
+        deviceStore.mutateDevices { stored ->
+            stored.map { device -> if (device.id == deviceId) device.copy(category = category) else device }
+        }
+    }
+
+    override suspend fun setDp(deviceId: String, dpId: Int, value: DpValue): Result<Unit> =
+        sessionManager.send(deviceId, dpId, value)
+
+    override suspend fun refreshDevice(deviceId: String): Result<Unit> =
+        sessionManager.query(deviceId).map { }
+}

@@ -26,17 +26,17 @@ class PrivacyGuardTest {
     }
 
     @Test
-    fun app contains no outbound URLs() {
+    fun `app contains no outbound URLs`() {
         val violations = sourceFiles(projectRoot())
             .map { it to it.readText() }
-            .filter { (_, text) -> Regex("https?://").containsMatchIn(text) }
+            .filter { (_, text) -> Regex("https?://(?!schemas\\.android\\.com)").containsMatchIn(text) }
             .map { (file, _) -> file.relativeTo(projectRoot()).path }
             .toList()
         assertTrue("source contains outbound URLs: $violations", violations.isEmpty())
     }
 
     @Test
-    fun manifest declares only approved permissions() {
+    fun `manifest declares only approved permissions`() {
         val manifest = File(projectRoot(), "app/src/main/AndroidManifest.xml").readText()
         val declared = Regex("uses-permission android:name=\"([^\"]+)\"")
             .findAll(manifest)
@@ -52,7 +52,7 @@ class PrivacyGuardTest {
     }
 
     @Test
-    fun cleartext traffic is disabled() {
+    fun `cleartext traffic is disabled`() {
         val config = File(projectRoot(), "app/src/main/res/xml/network_security.xml").readText()
         assertTrue(
             "cleartextTrafficPermitted must be false",
