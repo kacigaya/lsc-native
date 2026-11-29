@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.gaya.lscnative.R
 import com.gaya.lscnative.core.model.DeviceStatus
 import com.gaya.lscnative.core.model.StoredDevice
-import com.gaya.lscnative.core.tuya.DeviceRepository
+import com.gaya.lscnative.data.DeviceRepository
 import com.gaya.lscnative.ui.components.SnackbarMessage
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel

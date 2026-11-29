@@ -28,7 +28,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.gaya.lscnative.R
-import com.gaya.lscnative.core.tuya.DeviceRepository
+import com.gaya.lscnative.data.DeviceRepository
 import com.gaya.lscnative.data.SceneRepository
 import com.gaya.lscnative.data.SettingsRepository
 import com.gaya.lscnative.di.AppGraph

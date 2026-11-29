@@ -6,7 +6,7 @@ import com.gaya.lscnative.R
 import com.gaya.lscnative.core.TuyaProtocolVersion
 import com.gaya.lscnative.core.model.DiscoveredDevice
 import com.gaya.lscnative.core.model.DpValue
-import com.gaya.lscnative.core.tuya.DeviceRepository
+import com.gaya.lscnative.data.DeviceRepository
 import com.gaya.lscnative.ui.components.SnackbarMessage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel

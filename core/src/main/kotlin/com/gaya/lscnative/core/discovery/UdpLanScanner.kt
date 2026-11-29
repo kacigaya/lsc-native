@@ -1,0 +1,172 @@
+package com.gaya.lscnative.core.discovery
+
+import com.gaya.lscnative.core.model.DiscoveredDevice
+import com.gaya.lscnative.core.tuya.Frame35
+import com.gaya.lscnative.core.tuya.TuyaCommand
+import com.gaya.lscnative.core.tuya.TuyaCrypto
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.ProducerScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import java.net.Inet4Address
+import java.net.NetworkInterface
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
+
+class UdpLanScanner(
+    private val securityKeyHex: String = DEFAULT_SECURITY_KEY_HEX,
+    private val scanWindowMillis: Long = 10_000L,
+    private val secondBroadcastDelayMillis: Long = 3_000L,
+    private val socketFactory: UdpSocketFactory = UdpSocketFactory { port -> RealUdpSocket(port) },
+    private val localAddress: () -> String? = ::defaultLocalIpv4,
+    private val subnetBroadcastAddress: () -> String? = ::defaultSubnetBroadcastIpv4,
+) : LanScanner {
+
+    private val securityKey: ByteArray = TuyaCrypto.hexDecode(securityKeyHex)
+
+    init {
+        require(securityKey.size == 16) { "security key must decode to 16 bytes" }
+    }
+
+    override fun scan(): Flow<DiscoveredDevice> = channelFlow {
+        val seen = ConcurrentHashMap.newKeySet<String>()
+        val broadcastSequence = AtomicLong(1)
+        val sockets = ArrayList<UdpSocket>()
+        try {
+            val probe = openProbeSocket()
+            sockets += probe
+            for (port in LISTEN_PORTS) {
+                listenOrNull(port)?.let { sockets += it }
+            }
+            for (target in sockets) {
+                launch { listenLoop(target, seen) }
+            }
+            sendDiscoveryBroadcast(probe, GLOBAL_BROADCAST, broadcastSequence)
+            launch {
+                delay(secondBroadcastDelayMillis)
+                sendDiscoveryBroadcast(probe, subnetBroadcastAddress() ?: GLOBAL_BROADCAST, broadcastSequence)
+            }
+            delay(scanWindowMillis)
+        } finally {
+            sockets.forEach { runCatching(it::close) }
+        }
+    }
+
+    private fun openProbeSocket(): UdpSocket =
+        try {
+            socketFactory.open(PROBE_SOURCE_PORT)
+        } catch (e: Exception) {
+            socketFactory.open(0)
+        }
+
+    private fun listenOrNull(port: Int): UdpSocket? =
+        try {
+            socketFactory.open(port)
+        } catch (e: Exception) {
+            null
+        }
+
+    private suspend fun ProducerScope<DiscoveredDevice>.listenLoop(socket: UdpSocket, seen: MutableSet<String>) {
+        while (true) {
+            val datagram = try {
+                socket.receive()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                return
+            }
+            val device = parseDiscoveryDatagram(datagram.data, securityKey) ?: continue
+            if (seen.add(device.gwId)) send(device)
+        }
+    }
+
+    private suspend fun sendDiscoveryBroadcast(socket: UdpSocket, host: String, sequence: AtomicLong) {
+        val json = buildJsonObject {
+            put("ip", localAddress() ?: "")
+            put("from", "app")
+        }.toString()
+        val frame = Frame35.encode(
+            seq = sequence.getAndIncrement().toInt(),
+            cmd = TuyaCommand.APP_SEND_BROADCAST,
+            plaintext = json.toByteArray(Charsets.UTF_8),
+            key = securityKey,
+        )
+        socket.send(frame, host, DISCOVERY_PORT)
+    }
+
+    companion object {
+        const val DEFAULT_SECURITY_KEY_HEX = "c6f23aef1cafb170b8d812d7509c8e6d"
+        const val DISCOVERY_PORT = 7000
+        const val PROBE_SOURCE_PORT = 6000
+        const val GLOBAL_BROADCAST = "255.255.255.255"
+        val LISTEN_PORTS = listOf(6666, 6667, 7000)
+    }
+}
+
+private val AP_CONFIG_COMMANDS = setOf(17, 21)
+
+internal fun parseDiscoveryDatagram(data: ByteArray, securityKey: ByteArray): DiscoveredDevice? {
+    if (data.size >= 4 && TuyaCrypto.readU32(data, 0).toInt() == Frame35.PREFIX) {
+        val decoded = runCatching { Frame35.decode(data, key = securityKey) }.getOrNull() ?: return null
+        if (decoded.cmd in AP_CONFIG_COMMANDS) return null
+        return parseDiscoveryJson(String(decoded.plaintext, Charsets.UTF_8))
+    }
+    parseDiscoveryJson(String(data, Charsets.UTF_8))?.let { return it }
+    val decrypted = runCatching { TuyaCrypto.ecbDecrypt(securityKey, data) }.getOrNull() ?: return null
+    return parseDiscoveryJson(String(decrypted, Charsets.UTF_8))
+}
+
+internal fun parseDiscoveryJson(text: String): DiscoveredDevice? {
+    val root = runCatching { Json.parseToJsonElement(text) }.getOrNull() as? JsonObject ?: return null
+    val ip = root.stringField("ip") ?: return null
+    val gwId = root.stringField("gwId") ?: return null
+    return DiscoveredDevice(
+        ip = ip,
+        gwId = gwId,
+        productId = root.stringField("productKey"),
+        version = root.stringField("version"),
+        active = activeField(root["active"]),
+        mac = root.stringField("mac"),
+    )
+}
+
+private fun JsonObject.stringField(key: String): String? {
+    val element = this[key] ?: return null
+    if (element !is JsonPrimitive || !element.isString) return null
+    return element.content
+}
+
+private fun activeField(element: JsonElement?): Boolean? =
+    when (element) {
+        null, is JsonNull -> null
+        is JsonPrimitive -> when {
+            element.isString -> null
+            element.content == "true" -> true
+            element.content == "false" -> false
+            else -> element.content.toIntOrNull()?.let { it != 0 }
+        }
+        else -> null
+    }
+
+internal fun defaultLocalIpv4(): String? = siteLocalInterfaceAddresses().firstOrNull()?.address?.hostAddress
+
+internal fun defaultSubnetBroadcastIpv4(): String? =
+    siteLocalInterfaceAddresses().firstOrNull()?.broadcast?.hostAddress
+
+private fun siteLocalInterfaceAddresses(): List<java.net.InterfaceAddress> =
+    runCatching {
+        NetworkInterface.getNetworkInterfaces().asSequence()
+            .filter { it.isUp && !it.isLoopback }
+            .flatMap { it.interfaceAddresses.asSequence() }
+            .filter { it.address is Inet4Address && it.address.isSiteLocalAddress }
+            .toList()
+    }.getOrDefault(emptyList())

@@ -9,7 +9,7 @@ import com.gaya.lscnative.core.model.SceneAction
 import com.gaya.lscnative.core.model.Schedule
 import com.gaya.lscnative.core.model.StoredDevice
 import com.gaya.lscnative.core.model.WeekDay
-import com.gaya.lscnative.core.tuya.DeviceRepository
+import com.gaya.lscnative.data.DeviceRepository
 import com.gaya.lscnative.data.SceneRepository
 import com.gaya.lscnative.ui.components.SnackbarMessage
 import java.util.UUID

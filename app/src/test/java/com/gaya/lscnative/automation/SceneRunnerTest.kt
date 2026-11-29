@@ -7,7 +7,7 @@ import com.gaya.lscnative.core.model.DpValue
 import com.gaya.lscnative.core.model.Scene
 import com.gaya.lscnative.core.model.SceneAction
 import com.gaya.lscnative.core.model.StoredDevice
-import com.gaya.lscnative.core.tuya.DeviceRepository
+import com.gaya.lscnative.data.DeviceRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runTest

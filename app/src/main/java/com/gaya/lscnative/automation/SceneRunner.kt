@@ -1,7 +1,7 @@
 package com.gaya.lscnative.automation
 
 import com.gaya.lscnative.core.model.Scene
-import com.gaya.lscnative.core.tuya.DeviceRepository
+import com.gaya.lscnative.data.DeviceRepository
 import kotlinx.coroutines.CancellationException
 
 class SceneRunner(private val deviceRepository: DeviceRepository) {

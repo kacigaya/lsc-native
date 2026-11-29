@@ -1,4 +1,4 @@
-package com.gaya.lscnative.core.tuya
+package com.gaya.lscnative.data
 
 import com.gaya.lscnative.core.model.DeviceStatus
 import com.gaya.lscnative.core.model.DiscoveredDevice

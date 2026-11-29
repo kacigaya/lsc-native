@@ -7,7 +7,6 @@ import com.gaya.lscnative.core.model.DeviceStatus
 import com.gaya.lscnative.core.model.DiscoveredDevice
 import com.gaya.lscnative.core.model.DpValue
 import com.gaya.lscnative.core.model.StoredDevice
-import com.gaya.lscnative.core.tuya.DeviceRepository
 import com.gaya.lscnative.core.tuya.LanDeviceConnection
 import com.gaya.lscnative.device.DeviceSessionManager
 import com.gaya.lscnative.device.MulticastLockOwner
