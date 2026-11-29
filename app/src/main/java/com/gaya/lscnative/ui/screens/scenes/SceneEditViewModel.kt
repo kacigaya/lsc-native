@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -99,7 +100,11 @@ class SceneEditViewModel(
                     val scene = sceneRepository.scenes
                         .map { scenes -> scenes.firstOrNull { it.id == sceneId } }
                         .filterNotNull()
-                        .first()
+                        .firstOrNull()
+                    if (scene == null) {
+                        close.send(Unit)
+                        return@launch
+                    }
                     name.value = scene.name
                     actions.value = scene.actions.map { action ->
                         EditableAction(action.deviceId, action.dpId, action.value)
@@ -168,6 +173,7 @@ class SceneEditViewModel(
     fun useManualDpId() {
         val state = addActionState.value ?: return
         val dpId = state.manualDpId.trim().toIntOrNull() ?: return
+        if (dpId !in 1..999) return
         addActionState.value = state.copy(
             dpId = dpId,
             boolValue = false,

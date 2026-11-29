@@ -10,7 +10,7 @@ object TuyaCommand {
     const val CONTROL_NEW: Int = 13
     const val DP_QUERY_NEW: Int = 16
     const val UPDATEDPS: Int = 18
-    const val LAN_EXT_STREAM: Int = 32
+    const val LAN_EXT_STREAM: Int = 64
     const val AP_CONFIG_SEND_SECURITY_INFO: Int = 36
     const val APP_SEND_BROADCAST: Int = 37
 

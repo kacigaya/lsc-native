@@ -157,6 +157,7 @@ class AddDeviceViewModel(private val deviceRepository: DeviceRepository) : ViewM
                 .addDevice(selectedDevice, current.name.trim(), current.localKey.trim())
                 .fold(
                     onSuccess = {
+                        uiState.update { it.copy(adding = false, localKey = "") }
                         messages.send(SnackbarMessage(R.string.add_device_added))
                         close.send(Unit)
                     },

@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import com.gaya.lscnative.core.model.Schedule
 import com.gaya.lscnative.core.model.Scene
 import com.gaya.lscnative.core.model.WeekDay
@@ -29,10 +30,11 @@ class SceneAlarmScheduler(
     private fun pendingIntent(sceneId: String): PendingIntent {
         val intent = Intent(context, SceneAlarmReceiver::class.java)
             .setAction(SceneAlarmReceiver.ACTION_RUN_SCENE)
+            .setData(Uri.parse("urn:lsc-native:scene:$sceneId"))
             .putExtra(SceneAlarmReceiver.EXTRA_SCENE_ID, sceneId)
         return PendingIntent.getBroadcast(
             context,
-            sceneId.hashCode(),
+            0,
             intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )

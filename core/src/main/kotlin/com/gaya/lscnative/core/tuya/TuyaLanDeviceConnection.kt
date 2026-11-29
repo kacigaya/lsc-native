@@ -156,11 +156,13 @@ class TuyaLanDeviceConnection(
 
     private suspend fun writeFrame(cmd: Int, json: String?) {
         val sock = socket ?: throw TuyaProtocolException("connection is not open")
-        val frame = writeMutex.withLock {
-            val seq = sequence.getAndIncrement().toInt()
-            TuyaFrameCodec.encodeRequest(version, seq, cmd, json, localKey)
+        withTimeout(responseTimeoutMillis) {
+            writeMutex.withLock {
+                val seq = sequence.getAndIncrement().toInt()
+                val frame = TuyaFrameCodec.encodeRequest(version, seq, cmd, json, localKey)
+                sock.write(frame)
+            }
         }
-        sock.write(frame)
     }
 
     private suspend fun readLoop(sock: TcpSocket) {

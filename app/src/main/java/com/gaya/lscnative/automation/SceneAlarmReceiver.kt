@@ -6,6 +6,7 @@ import android.content.Intent
 import com.gaya.lscnative.di.AppGraph
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 class SceneAlarmReceiver : BroadcastReceiver() {
 
@@ -14,13 +15,17 @@ class SceneAlarmReceiver : BroadcastReceiver() {
         val sceneId = intent.getStringExtra(EXTRA_SCENE_ID) ?: return
         val pendingResult = goAsync() ?: return
         val graph = AppGraph.get(context)
-        graph.appScope.launch {
+        val run = graph.appScope.launch {
             try {
-                graph.sceneRepository.runScene(sceneId)
                 rescheduleNext(graph, sceneId)
+                graph.sceneRepository.runScene(sceneId)
             } finally {
-                pendingResult.finish()
             }
+        }
+        graph.appScope.launch {
+            withTimeoutOrNull(BOUND_MILLIS) { run.join() }
+            if (run.isActive) run.cancel()
+            pendingResult.finish()
         }
     }
 
@@ -32,5 +37,6 @@ class SceneAlarmReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_RUN_SCENE = "com.gaya.lscnative.action.RUN_SCENE"
         const val EXTRA_SCENE_ID = "com.gaya.lscnative.extra.SCENE_ID"
+        private const val BOUND_MILLIS = 9_000L
     }
 }
