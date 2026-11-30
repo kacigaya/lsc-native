@@ -4,7 +4,7 @@ import androidx.annotation.AnyRes
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import kotlinx.coroutines.flow.Flow
 
 data class SnackbarMessage(
@@ -15,17 +15,17 @@ data class SnackbarMessage(
 
 @Composable
 fun CollectSnackbarMessages(snackbarHostState: SnackbarHostState, messages: Flow<SnackbarMessage>) {
-    val context = LocalContext.current
-    LaunchedEffect(messages) {
+    val resources = LocalResources.current
+    LaunchedEffect(messages, resources) {
         messages.collect { message ->
             val text = when {
-                message.quantity != null -> context.resources.getQuantityString(
+                message.quantity != null -> resources.getQuantityString(
                     message.resId,
                     message.quantity,
                     *message.args.toTypedArray(),
                 )
-                message.args.isEmpty() -> context.getString(message.resId)
-                else -> context.getString(message.resId, *message.args.toTypedArray())
+                message.args.isEmpty() -> resources.getString(message.resId)
+                else -> resources.getString(message.resId, *message.args.toTypedArray())
             }
             snackbarHostState.showSnackbar(text)
         }
