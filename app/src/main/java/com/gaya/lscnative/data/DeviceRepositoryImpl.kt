@@ -6,6 +6,7 @@ import com.gaya.lscnative.core.model.DeviceCategory
 import com.gaya.lscnative.core.model.DeviceStatus
 import com.gaya.lscnative.core.model.DiscoveredDevice
 import com.gaya.lscnative.core.model.DpValue
+import com.gaya.lscnative.core.model.ImportedDevice
 import com.gaya.lscnative.core.model.StoredDevice
 import com.gaya.lscnative.core.tuya.LanDeviceConnection
 import com.gaya.lscnative.device.DeviceSessionManager
@@ -43,10 +44,18 @@ class DeviceRepositoryImpl(
 
     private suspend fun refreshDeviceAddress(discovered: DiscoveredDevice) {
         val stored = devices.first().firstOrNull { it.id == discovered.gwId } ?: return
-        if (stored.ip == discovered.ip) return
+        val announcedVersion = TuyaProtocolVersion.fromWire(discovered.version)
+        if (stored.ip == discovered.ip && stored.protocolVersion == announcedVersion) return
         deviceStore.mutateDevices { list ->
             list.map { device ->
-                if (device.id == discovered.gwId) device.copy(ip = discovered.ip) else device
+                if (device.id != discovered.gwId) {
+                    device
+                } else {
+                    device.copy(
+                        ip = discovered.ip,
+                        protocolVersion = announcedVersion ?: device.protocolVersion,
+                    )
+                }
             }
         }
     }
@@ -71,6 +80,28 @@ class DeviceRepositoryImpl(
         deviceStore.mutateDevices { stored -> stored.filter { it.id != device.id } + device }
         sessionManager.invalidate(device.id)
         Result.success(device)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (throwable: Throwable) {
+        Result.failure(throwable)
+    }
+
+    override suspend fun importDevices(devices: List<ImportedDevice>): Result<Int> = try {
+        val existingIds = this.devices.first().map { it.id }.toSet()
+        var added = 0
+        for (device in devices) {
+            if (device.id in existingIds) continue
+            val discovered = DiscoveredDevice(
+                ip = device.ip ?: "",
+                gwId = device.id,
+                productId = device.productId,
+                mac = device.mac,
+                version = device.version,
+            )
+            addDevice(discovered, device.name ?: device.id, device.localKey).getOrThrow()
+            added++
+        }
+        Result.success(added)
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (throwable: Throwable) {

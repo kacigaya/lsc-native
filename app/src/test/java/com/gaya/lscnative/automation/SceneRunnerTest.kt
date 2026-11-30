@@ -4,6 +4,7 @@ import com.gaya.lscnative.core.model.DeviceCategory
 import com.gaya.lscnative.core.model.DeviceStatus
 import com.gaya.lscnative.core.model.DiscoveredDevice
 import com.gaya.lscnative.core.model.DpValue
+import com.gaya.lscnative.core.model.ImportedDevice
 import com.gaya.lscnative.core.model.Scene
 import com.gaya.lscnative.core.model.SceneAction
 import com.gaya.lscnative.core.model.StoredDevice
@@ -33,6 +34,10 @@ class SceneRunnerTest {
             name: String,
             localKey: String,
         ): Result<StoredDevice> = Result.failure(UnsupportedOperationException("not implemented"))
+
+        override suspend fun importDevices(
+            devices: List<ImportedDevice>,
+        ): Result<Int> = Result.failure(UnsupportedOperationException("not implemented"))
 
         override suspend fun testConnection(
             discovered: DiscoveredDevice,

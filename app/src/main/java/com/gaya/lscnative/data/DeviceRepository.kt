@@ -3,6 +3,7 @@ package com.gaya.lscnative.data
 import com.gaya.lscnative.core.model.DeviceStatus
 import com.gaya.lscnative.core.model.DiscoveredDevice
 import com.gaya.lscnative.core.model.DpValue
+import com.gaya.lscnative.core.model.ImportedDevice
 import com.gaya.lscnative.core.model.StoredDevice
 import kotlinx.coroutines.flow.Flow
 
@@ -18,6 +19,8 @@ interface DeviceRepository {
         name: String,
         localKey: String,
     ): Result<StoredDevice>
+
+    suspend fun importDevices(devices: List<ImportedDevice>): Result<Int>
 
     suspend fun testConnection(
         discovered: DiscoveredDevice,

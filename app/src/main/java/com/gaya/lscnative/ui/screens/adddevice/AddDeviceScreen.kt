@@ -1,5 +1,7 @@
 package com.gaya.lscnative.ui.screens.adddevice
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,12 +41,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -57,6 +61,9 @@ import com.gaya.lscnative.core.model.DiscoveredDevice
 import com.gaya.lscnative.ui.components.CollectCloseEvents
 import com.gaya.lscnative.ui.components.CollectSnackbarMessages
 import com.gaya.lscnative.ui.components.ExpandableSection
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,6 +74,21 @@ fun AddDeviceScreen(viewModel: AddDeviceViewModel, onBack: () -> Unit) {
     CollectCloseEvents(viewModel.closeEvents, onBack)
     var keyVisible by rememberSaveable { mutableStateOf(false) }
     var manualExpanded by rememberSaveable { mutableStateOf(false) }
+    var importExpanded by rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val text = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                }.getOrNull()
+            }?.takeIf { it.isNotBlank() }
+            viewModel.importDevices(text)
+        }
+    }
+    val launchImportPicker = { importPicker.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }
 
     Scaffold(
         topBar = {
@@ -101,6 +123,11 @@ fun AddDeviceScreen(viewModel: AddDeviceViewModel, onBack: () -> Unit) {
                 FoundDevicesSection(
                     state = state,
                     onSelect = viewModel::selectDevice,
+                )
+                ImportSection(
+                    expanded = importExpanded,
+                    onToggle = { importExpanded = !importExpanded },
+                    onOpenFile = launchImportPicker,
                 )
                 ManualEntrySection(
                     state = state,
@@ -318,6 +345,38 @@ private fun ManualEntrySection(
                 enabled = state.manualIp.isNotBlank() && state.manualDeviceId.isNotBlank(),
             ) {
                 Text(stringResource(R.string.manual_entry_use))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ImportSection(
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    onOpenFile: () -> Unit,
+) {
+    ExpandableSection(
+        title = stringResource(R.string.import_section_title),
+        expanded = expanded,
+        onToggle = onToggle,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.import_section_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedButton(
+                onClick = onOpenFile,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.import_open_file))
             }
         }
     }

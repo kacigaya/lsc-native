@@ -6,6 +6,7 @@ import com.gaya.lscnative.R
 import com.gaya.lscnative.core.TuyaProtocolVersion
 import com.gaya.lscnative.core.model.DiscoveredDevice
 import com.gaya.lscnative.core.model.DpValue
+import com.gaya.lscnative.core.model.parseDeviceImport
 import com.gaya.lscnative.data.DeviceRepository
 import com.gaya.lscnative.ui.components.SnackbarMessage
 import kotlinx.coroutines.Job
@@ -126,6 +127,31 @@ class AddDeviceViewModel(private val deviceRepository: DeviceRepository) : ViewM
                 version = uiState.value.manualVersion.wireTag,
             ),
         )
+    }
+
+    fun importDevices(json: String?) {
+        if (json == null) {
+            viewModelScope.launch { messages.send(SnackbarMessage(R.string.import_unreadable)) }
+            return
+        }
+        val parsed = parseDeviceImport(json).getOrElse { error ->
+            viewModelScope.launch {
+                messages.send(SnackbarMessage(R.string.import_failed, listOf(error.message ?: "")))
+            }
+            return
+        }
+        viewModelScope.launch {
+            deviceRepository.importDevices(parsed).fold(
+                onSuccess = { added ->
+                    messages.send(
+                        SnackbarMessage(R.string.import_result, listOf(added, parsed.size - added)),
+                    )
+                },
+                onFailure = { error ->
+                    messages.send(SnackbarMessage(R.string.import_failed, listOf(error.message ?: "")))
+                },
+            )
+        }
     }
 
     fun testConnection() {
