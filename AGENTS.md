@@ -9,13 +9,14 @@ the user enters credentials and presses sign-in (v0.3.0, user-approved).
 ## Environment facts (verified on this host)
 
 - Java: OpenJDK 21 (`/usr/bin/java`). Gradle JVM toolchain 21; app targets JVM 17.
-- Gradle 8.13: `~/gradle/latest/bin/gradle`. The wrapper is committed; children may call the system Gradle directly to avoid a wrapper download.
-- Android SDK: `~/android-sdk` with `platforms;android-36`, `build-tools;35.0.0`, `build-tools;36.0.0`, `platform-tools`.
+- Gradle: use the committed wrapper only (`./gradlew`, 9.6.1). AGP 9.5.3 requires Gradle 9.6+; the system Gradle at `~/gradle/latest` (8.13) is too old for this project.
+- AGP 9.5.3 with built-in Kotlin (`org.jetbrains.kotlin.android` removed); Kotlin 2.2.20 through the compose, serialization, and jvm plugins; compileSdk 37, targetSdk 36; Compose BOM 2026.09.00 with an explicit material3 1.5.0 pin.
+- Android SDK: `~/android-sdk` with `platforms;android-36`, `platforms;android-37.0`, `platforms;android-37.2`, `build-tools;35.0.0`, `build-tools;36.0.0`, `platform-tools`.
 - `LD_LIBRARY_PATH` on this host carries an incompatible `libstdc++`. Prefix every Gradle, aapt2, and SDK tool invocation with `env -u LD_LIBRARY_PATH`. Without it, `aapt2` crashes with `GLIBCXX_3.4.29 not found`.
-- Build: `env -u LD_LIBRARY_PATH ANDROID_HOME=$HOME/android-sdk ~/gradle/latest/bin/gradle assembleDebug`
-- Unit tests: `env -u LD_LIBRARY_PATH ANDROID_HOME=$HOME/android-sdk ~/gradle/latest/bin/gradle :core:test :app:testDebugUnitTest`
+- Build: `env -u LD_LIBRARY_PATH ANDROID_HOME=$HOME/android-sdk ./gradlew assembleDebug`
+- Unit tests + lint: `env -u LD_LIBRARY_PATH ANDROID_HOME=$HOME/android-sdk ./gradlew test :app:lintDebug`
 - No adb/emulator: platform-tools binaries are x86_64 on this aarch64 host. Validation is JVM unit tests plus lint and APK build only.
-- Google's Android CLI: `~/.local/bin/android` (v1.1.16919734). Renders `@Preview` composables to PNG with no device or IDE: `android --no-metrics preview list`, then `android --no-metrics preview render`. Always pass `--no-metrics`; without it the CLI uploads usage data to Google.
+- Google's Android CLI: `~/.local/bin/android` (v1.1.16919734), always with `--no-metrics` (without it the CLI uploads usage data to Google). `preview list` works when run from the `app/` directory. `preview render` FAILS on this host: the preview pack's layoutlib natives (`~/.android/cli/packs/.../preview/layoutlib`) are x86-64 only. `@Preview` images render in Android Studio, not here.
 - Git commits: Conventional Commits, no AI attribution.
 
 ## Layout
