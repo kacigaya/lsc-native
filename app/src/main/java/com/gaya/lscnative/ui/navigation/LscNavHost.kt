@@ -7,8 +7,8 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -160,7 +160,7 @@ fun LscNavHost(
                 }
                 composable(Routes.Scenes) {
                     val scenesViewModel: ScenesViewModel = viewModel(
-                        initializer = { ScenesViewModel(sceneRepository) },
+                        initializer = { ScenesViewModel(sceneRepository, deviceRepository) },
                     )
                     ScenesScreen(
                         viewModel = scenesViewModel,
@@ -206,9 +206,9 @@ private fun LscBottomNavigation(
     currentRoute: String?,
     navController: NavHostController,
 ) {
-    NavigationBar {
+    ShortNavigationBar {
         topLevelDestinations.forEach { destination ->
-            NavigationBarItem(
+            ShortNavigationBarItem(
                 selected = currentRoute == destination.route,
                 onClick = {
                     navController.navigate(destination.route) {

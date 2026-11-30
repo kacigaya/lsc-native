@@ -1,11 +1,18 @@
 package com.gaya.lscnative.ui.screens.device
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -25,13 +33,15 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -48,6 +58,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
@@ -75,7 +90,9 @@ import com.gaya.lscnative.ui.components.looksLikeTuyaColourHex
 import com.gaya.lscnative.ui.components.tuyaColourHex
 import java.text.DateFormat
 import java.util.Date
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -106,7 +123,11 @@ fun DeviceScreen(viewModel: DeviceViewModel, onBack: () -> Unit) {
                     }
                 },
                 actions = {
-                    IconButton(onClick = { showRename = true }, enabled = device != null) {
+                    IconButton(
+                        onClick = { showRename = true },
+                        enabled = device != null,
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
                         Icon(
                             imageVector = Icons.Filled.Edit,
                             contentDescription = stringResource(R.string.action_rename),
@@ -145,6 +166,11 @@ fun DeviceScreen(viewModel: DeviceViewModel, onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 StatusRow(status = state.status)
+                BrightnessDialSection(
+                    device = device,
+                    state = state,
+                    onSetDp = viewModel::setDp,
+                )
                 ControlsSection(
                     device = device,
                     state = state,
@@ -245,6 +271,132 @@ private fun StatusRow(status: DeviceStatus?) {
     }
 }
 
+private fun dialBrightnessDpId(device: StoredDevice): Int? =
+    device.cachedDps.keys.intersect(KnownDpRanges.brightnessDpIds).minOrNull()
+
+private fun dialSwitchDpId(device: StoredDevice): Int? =
+    if (device.cachedDps.containsKey(LIGHT_SWITCH_DP_ID)) {
+        LIGHT_SWITCH_DP_ID
+    } else {
+        device.cachedDps.entries
+            .filter { (_, value) -> value is DpValue.Bool }
+            .minByOrNull { (dpId, _) -> dpId }
+            ?.key
+    }
+
+@Composable
+private fun BrightnessDialSection(
+    device: StoredDevice,
+    state: DeviceUiState,
+    onSetDp: (Int, DpValue) -> Unit,
+) {
+    val brightnessDpId = dialBrightnessDpId(device) ?: return
+    val switchDpId = dialSwitchDpId(device) ?: return
+    val brightness = (
+        state.pending[brightnessDpId]
+            ?: state.status?.dps?.get(brightnessDpId)
+            ?: device.cachedDps[brightnessDpId]
+        ) as? DpValue.Integer
+    val switchOn = (
+        state.pending[switchDpId]
+            ?: state.status?.dps?.get(switchDpId)
+            ?: device.cachedDps[switchDpId]
+        )?.asBoolean == true
+    val span = KnownDpRanges.BRIGHTNESS_MAX - KnownDpRanges.BRIGHTNESS_MIN
+    val fraction = brightness?.let { value ->
+        (
+            (value.value - KnownDpRanges.BRIGHTNESS_MIN).coerceAtLeast(0).toFloat() / span
+            ).coerceIn(0f, 1f)
+    } ?: 0f
+    RingDial(
+        fraction = fraction,
+        active = switchOn,
+        label = if (switchOn) {
+            stringResource(R.string.percent_format, (fraction * 100).roundToInt())
+        } else {
+            stringResource(R.string.state_off)
+        },
+        subLabel = stringResource(R.string.dp_brightness_label),
+        onToggle = { on -> onSetDp(switchDpId, DpValue.Bool(on)) },
+    )
+}
+
+@Composable
+private fun RingDial(
+    fraction: Float,
+    active: Boolean,
+    label: String,
+    subLabel: String,
+    onToggle: (Boolean) -> Unit,
+) {
+    val motion = MaterialTheme.motionScheme
+    val sweep by animateFloatAsState(
+        targetValue = if (active) fraction else 0f,
+        animationSpec = motion.defaultSpatialSpec(),
+        label = "ringSweep",
+    )
+    val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val arcColor = MaterialTheme.colorScheme.primary
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(modifier = Modifier.size(212.dp)) {
+            val stroke = 12.dp.toPx()
+            val inset = stroke / 2
+            val arcSize = Size(size.width - stroke, size.height - stroke)
+            val arcTopLeft = Offset(inset, inset)
+            drawArc(
+                color = trackColor,
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = arcTopLeft,
+                size = arcSize,
+                style = Stroke(width = stroke, cap = StrokeCap.Butt),
+            )
+            if (sweep > 0.005f) {
+                drawArc(
+                    color = arcColor,
+                    startAngle = -90f,
+                    sweepAngle = 360f * sweep,
+                    useCenter = false,
+                    topLeft = arcTopLeft,
+                    size = arcSize,
+                    style = Stroke(width = stroke, cap = StrokeCap.Round),
+                )
+                val angle = Math.toRadians((270 + 360 * sweep).toDouble())
+                val radius = size.minDimension / 2 - inset
+                val knobCenter = Offset(
+                    x = center.x + radius * cos(angle).toFloat(),
+                    y = center.y + radius * sin(angle).toFloat(),
+                )
+                drawCircle(color = arcColor, radius = 11.dp.toPx() / 2, center = knobCenter)
+            }
+        }
+        Column(
+            modifier = Modifier
+                .size(168.dp)
+                .clip(RoundedCornerShape(84.dp))
+                .toggleable(value = active, role = Role.Switch, onValueChange = onToggle),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.headlineLargeEmphasized,
+            )
+            Text(
+                text = subLabel,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
 @Composable
 private fun ControlsSection(
     device: StoredDevice,
@@ -252,11 +404,18 @@ private fun ControlsSection(
     onSetDp: (Int, DpValue) -> Unit,
 ) {
     if (device.cachedDps.isEmpty()) return
+    val showDial = dialBrightnessDpId(device) != null && dialSwitchDpId(device) != null
+    val dialDpIds = if (showDial) {
+        setOf(dialBrightnessDpId(device), dialSwitchDpId(device))
+    } else {
+        emptySet()
+    }
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         device.cachedDps.keys.sorted().forEach { dpId ->
+            if (dpId in dialDpIds) return@forEach
             val cachedValue = device.cachedDps.getValue(dpId)
             val current = state.pending[dpId] ?: state.status?.dps?.get(dpId) ?: cachedValue
             when (cachedValue) {
@@ -421,38 +580,49 @@ private fun ColourDpRow(dpId: Int, value: String, onSend: (String) -> Unit) {
             valueRange = 0f..360f,
             onValueChangeFinished = { onSend(tuyaColourHex(hue.roundToInt(), 255)) },
         )
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            colourPresets.chunked(4).forEach { rowPresets ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    rowPresets.forEach { preset ->
-                        val selected = hue.roundToInt() == preset.hue
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .background(preset.swatch)
-                                .then(
-                                    if (selected) {
-                                        Modifier.border(
-                                            width = 3.dp,
-                                            color = MaterialTheme.colorScheme.outline,
-                                            shape = CircleShape,
-                                        )
-                                    } else {
-                                        Modifier
-                                    },
-                                )
-                                .clickable(
-                                    onClickLabel = stringResource(
-                                        R.string.cd_colour_preset,
-                                        preset.hue,
-                                    ),
-                                ) {
-                                    hue = preset.hue.toFloat()
-                                    onSend(tuyaColourHex(preset.hue, 255))
-                                },
-                        )
-                    }
+        val motion = MaterialTheme.motionScheme
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            colourPresets.forEach { preset ->
+                val selected = hue.roundToInt() == preset.hue
+                val swatchSize by animateDpAsState(
+                    targetValue = if (selected) 32.dp else 26.dp,
+                    animationSpec = motion.fastSpatialSpec(),
+                    label = "swatchSize",
+                )
+                val ringColor by animateColorAsState(
+                    targetValue = if (selected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        Color.Transparent
+                    },
+                    animationSpec = motion.defaultEffectsSpec(),
+                    label = "swatchRing",
+                )
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .padding(3.dp)
+                        .clip(CircleShape)
+                        .background(preset.swatch)
+                        .clickable(
+                            onClickLabel = stringResource(
+                                R.string.cd_colour_preset,
+                                preset.hue,
+                            ),
+                        ) {
+                            hue = preset.hue.toFloat()
+                            onSend(tuyaColourHex(preset.hue, 255))
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(swatchSize)
+                            .border(BorderStroke(3.dp, ringColor), CircleShape),
+                    )
                 }
             }
         }
@@ -544,55 +714,37 @@ private fun RawDpsSection(device: StoredDevice, status: DeviceStatus?) {
 
 @Composable
 private fun DeviceInfoCard(device: StoredDevice) {
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.device_info_title),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            InfoRow(
-                label = stringResource(R.string.device_ip_label),
-                value = device.ip,
-            )
-            InfoRow(
-                label = stringResource(R.string.device_id_label),
-                value = device.id,
-            )
-            InfoRow(
-                label = stringResource(R.string.device_product_id_label),
-                value = device.productId ?: stringResource(R.string.value_unknown),
-            )
-            InfoRow(
-                label = stringResource(R.string.device_mac_label),
-                value = device.mac ?: stringResource(R.string.value_unknown),
-            )
-            InfoRow(
-                label = stringResource(R.string.device_version_label),
-                value = device.protocolVersion.wireTag,
-            )
+    val entries = listOf(
+        stringResource(R.string.device_ip_label) to device.ip,
+        stringResource(R.string.device_id_label) to device.id,
+        stringResource(R.string.device_product_id_label) to
+            (device.productId ?: stringResource(R.string.value_unknown)),
+        stringResource(R.string.device_mac_label) to
+            (device.mac ?: stringResource(R.string.value_unknown)),
+        stringResource(R.string.device_version_label) to device.protocolVersion.wireTag,
+    )
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+    ) {
+        Text(
+            text = stringResource(R.string.device_info_title),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        entries.forEachIndexed { index, (label, value) ->
+            SegmentedListItem(
+                onClick = {},
+                shapes = ListItemDefaults.segmentedShapes(index = index, count = entries.size),
+                supportingContent = {
+                    Text(
+                        text = value,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
+            ) {
+                Text(label)
+            }
         }
-    }
-}
-
-@Composable
-private fun InfoRow(label: String, value: String) {
-    Row(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.End,
-            modifier = Modifier.weight(2f),
-        )
     }
 }

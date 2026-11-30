@@ -27,6 +27,13 @@
     <string name="home_empty_title">No devices yet</string>
     <string name="home_empty_body">LSC Native discovers LSC smart devices directly on your Wi-Fi network and controls them locally. Nothing ever leaves your network.</string>
 
+    <string name="greeting_morning">Good morning</string>
+    <string name="greeting_afternoon">Good afternoon</string>
+    <string name="greeting_evening">Good evening</string>
+    <string name="greeting_night">Good night</string>
+    <string name="home_online_count">%1$d of %2$d devices online</string>
+    <string name="cd_power_toggle">Turn device on or off</string>
+
     <string name="state_on">On</string>
     <string name="state_off">Off</string>
     <string name="state_brightness_percent">Brightness %1$d%%</string>
@@ -127,6 +134,15 @@
     <string name="schedule_manual">Manual</string>
     <string name="schedule_days_time">%1$s %2$s</string>
     <string name="schedule_daily">Every day %1$s</string>
+    <string name="scene_action_brightness">at %1$d%%</string>
+    <string name="scene_action_number">to %1$d</string>
+    <string name="scene_action_adjusted">adjusted</string>
+    <string name="scene_action_none">No actions</string>
+    <string name="scene_unknown_device">Device</string>
+    <plurals name="scene_action_more">
+        <item quantity="one">%1$d more action</item>
+        <item quantity="other">%1$d more actions</item>
+    </plurals>
 
     <string name="scene_name_label">Name</string>
     <string name="scene_name_support">Required</string>

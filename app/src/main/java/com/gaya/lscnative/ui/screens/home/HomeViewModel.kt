@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gaya.lscnative.R
 import com.gaya.lscnative.core.model.DeviceStatus
+import com.gaya.lscnative.core.model.DpValue
 import com.gaya.lscnative.core.model.StoredDevice
 import com.gaya.lscnative.data.DeviceRepository
 import com.gaya.lscnative.ui.components.SnackbarMessage
@@ -54,6 +55,19 @@ class HomeViewModel(private val deviceRepository: DeviceRepository) : ViewModel(
         if (deviceIds.isEmpty()) return flowOf(emptyMap())
         val statusFlows = deviceIds.map { deviceId -> deviceRepository.deviceStatus(deviceId) }
         return combine(statusFlows) { statuses -> statuses.associate { status -> status.deviceId to status } }
+    }
+
+    fun togglePower(deviceId: String, dpId: Int, on: Boolean) {
+        viewModelScope.launch {
+            deviceRepository.setDp(deviceId, dpId, DpValue.Bool(on)).fold(
+                onSuccess = { messages.send(SnackbarMessage(R.string.command_sent)) },
+                onFailure = { error ->
+                    messages.send(
+                        SnackbarMessage(R.string.command_failed, listOf(error.message ?: "")),
+                    )
+                },
+            )
+        }
     }
 
     fun rescan() {
