@@ -15,6 +15,7 @@ the user enters credentials and presses sign-in (v0.3.0, user-approved).
 - Build: `env -u LD_LIBRARY_PATH ANDROID_HOME=$HOME/android-sdk ~/gradle/latest/bin/gradle assembleDebug`
 - Unit tests: `env -u LD_LIBRARY_PATH ANDROID_HOME=$HOME/android-sdk ~/gradle/latest/bin/gradle :core:test :app:testDebugUnitTest`
 - No adb/emulator: platform-tools binaries are x86_64 on this aarch64 host. Validation is JVM unit tests plus lint and APK build only.
+- Google's Android CLI: `~/.local/bin/android` (v1.1.16919734). Renders `@Preview` composables to PNG with no device or IDE: `android --no-metrics preview list`, then `android --no-metrics preview render`. Always pass `--no-metrics`; without it the CLI uploads usage data to Google.
 - Git commits: Conventional Commits, no AI attribution.
 
 ## Layout
