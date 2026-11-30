@@ -2,7 +2,9 @@
 
 Native, privacy-focused Android replacement for the LSC Smart Connect app.
 Kotlin, Jetpack Compose, Material 3. Local network control only. No account, no
-telemetry, no cloud.
+telemetry. One approved exception to "no cloud": the optional vendor-account
+import in `core/export/` contacts `https://a1.tuyaeu.com/api.json` once, when
+the user enters credentials and presses sign-in (v0.3.0, user-approved).
 
 ## Environment facts (verified on this host)
 
@@ -28,4 +30,4 @@ telemetry, no cloud.
 - Dependencies are curated in `gradle/libs.versions.toml`. Ask before adding any dependency.
 - Secrets (device local keys) are stored wrapped by an Android Keystore AES-GCM key. Never log them, never write them outside `app/` storage.
 - Permissions allowed: `INTERNET`, `CHANGE_WIFI_MULTICAST_STATE`, and `RECEIVE_BOOT_COMPLETED` (scene schedule restore after reboot). All three are required and documented in README.md; nothing else may be added without a recorded justification.
-- Every outbound network request in this app goes to a LAN address. Any non-LAN endpoint is a defect.
+- Every outbound network request in this app goes to a LAN address, except the single approved vendor-account import endpoint above. Any other non-LAN endpoint is a defect. `PrivacyGuardTest` enforces this.

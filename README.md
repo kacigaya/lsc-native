@@ -1,8 +1,9 @@
 # LSC Native
 
 A native, privacy-focused Android client for LSC Smart Connect devices on your
-local network. Kotlin, Jetpack Compose, Material 3. No account, no telemetry, no
-cloud.
+local network. Kotlin, Jetpack Compose, Material 3. No account, no telemetry.
+All control traffic stays on your LAN; the only cloud contact is one optional,
+deliberate sign-in that copies your device keys.
 
 LSC Smart Connect hardware is built on the ThingClips (Tuya) platform. Devices
 are discovered on the LAN and controlled directly with the ThingClips local
@@ -21,9 +22,9 @@ This app is the alternative:
 | | Vendor app | LSC Native |
 |---|---|---|
 | Permissions | 41 | 3 |
-| Cloud endpoints | 89 hosts/IPs | 0 |
+| Cloud endpoints | 89 hosts/IPs | 1 (optional key import) |
 | Telemetry SDKs | 12 | 0 |
-| Account required | Yes | No |
+| Account required | Yes | No (optional sign-in for key import) |
 | Crash/report uploads | Yes | No |
 | Push subscription | FCM + vendor | None |
 | Source | Proprietary | Open, clean-room |
@@ -39,7 +40,8 @@ The three permissions are the minimum for local network control:
 - LAN device discovery (UDP broadcast scan, live refresh)
 - Add devices by IP/ID or from scan, with per-device local key stored in
   Android Keystore (AES-256-GCM)
-- Bulk device import from a vendor-account export file
+- Bulk device import: sign in to the vendor account once inside the app, or
+  import a device file exported on a computer
 - Device control driven by the device's own data points: switches, dimmers,
   colour temperature, colour
 - Scenes: one-tap group control
@@ -78,30 +80,35 @@ reinstall.
 ## Getting a device local key
 
 Devices pair to the vendor cloud when first provisioned; the per-device local
-key is issued at that point and is required for local control. Exporting the
-keys is the one deliberate cloud contact in the whole workflow, and it happens
-on your computer, not in the app.
+key is issued at that point and is required for local control. Copying the
+keys is the one deliberate cloud contact this app ever makes.
+
+**In the app (recommended).**
+
+1. Open **Add device → Import from a file**.
+2. Enter your LSC Smart Connect email and password, then press
+   **Sign in and import**.
+3. The app contacts the vendor account cloud (`a1.tuyaeu.com`) once, copies
+   every device with its local key, and adds them. The password is used once
+   and is never stored; only the device keys are kept, wrapped by the Android
+   Keystore. Already saved devices are skipped, and the next scan fills in each
+   device address.
+
+**On a computer (alternative).**
 
 1. On a computer with Python 3.9 or newer:
    ```
    python3 -m pip install tuya-mobile
    python3 tools/export_devices.py --username you@example.com
    ```
-   Use your LSC Smart Connect email (or phone number with
-   `--country-code`). Enter the account password when prompted. The script
-   contacts `a1.tuyaeu.com` once, with your credentials, and writes
-   `devices.json` with every device of the account and its local key. The
-   protocol details are documented in
-   `docs/reverse-engineering/cloud-export.md`.
-2. Copy `devices.json` to the phone, open LSC Native, choose
-   **Add device → Import from a file**, and pick it. Devices that are already
-   saved are skipped.
-3. Stay on the add screen so the scan runs: each imported device receives its
-   current network address from the scan announcements.
+   The script writes `devices.json` with every device and its local key.
+2. Copy `devices.json` to the phone and open it under
+   **Add device → Import from a file**.
 
-The app itself never talks to any cloud. The key never leaves the phone and is
-stored encrypted. For a single device you can also use manual entry with a key
-obtained from any Tuya-compatible tooling, and paste it when adding.
+The protocol details for both paths are documented in
+`docs/reverse-engineering/cloud-export.md`. For a single device you can also
+use manual entry with a key from any Tuya-compatible tooling, and paste it
+when adding.
 
 ## Limitations
 

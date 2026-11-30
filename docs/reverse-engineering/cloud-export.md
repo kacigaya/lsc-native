@@ -1,7 +1,8 @@
 # LSC Smart Connect 2.0.7 — vendor account API and the t_s.bmp signing key
 
-Scope: the one-time device export performed by `tools/export_devices.py` on the
-user's computer. The Android app contains none of this; it stays LAN-only.
+Scope: the one-time device export used by the app's account import screen and
+by `tools/export_devices.py`. Apart from this deliberate flow the app performs
+no non-LAN network access.
 
 ## Transport and request format
 
@@ -113,6 +114,12 @@ The vendor app passes the same seed: the JNI init
 
 ## Privacy
 
-`tools/export_devices.py` is run by the user, on the user's computer, once. It
-contacts `https://a1.tuyaeu.com` only, with the vendor account credentials, and
-writes `devices.json`. The Android app performs no non-LAN network access.
+The account import is the single deliberate cloud contact in this app: it
+calls `https://a1.tuyaeu.com/api.json` (see `core/export/`), with credentials
+the user types into the import screen, and only after the user presses the
+sign-in button. The email is kept in memory for the flow; the password is used
+once and cleared from the screen state after the request completes. Neither is
+written to storage. Only the returned device keys are stored, wrapped by the
+Android Keystore. `PrivacyGuardTest` fails the build if any other outbound URL
+appears in app or core source. `tools/export_devices.py` performs the same
+export on a computer instead.
