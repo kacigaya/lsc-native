@@ -25,6 +25,18 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            val ksPath = System.getenv("LSC_KEYSTORE_FILE")
+            val ksStorePass = System.getenv("LSC_KEYSTORE_PASSWORD")
+            val ksAlias = System.getenv("LSC_KEY_ALIAS")
+            val ksKeyPass = System.getenv("LSC_KEY_PASSWORD")
+            if (ksPath != null && ksStorePass != null && ksAlias != null && ksKeyPass != null) {
+                signingConfig = signingConfigs.create("releaseUpload") {
+                    storeFile = file(ksPath)
+                    storePassword = ksStorePass
+                    keyAlias = ksAlias
+                    keyPassword = ksKeyPass
+                }
+            }
         }
     }
 
