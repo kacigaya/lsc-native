@@ -67,11 +67,16 @@
     <string name="manual_entry_use">Use this device</string>
 
     <string name="import_section_title">Import from a file</string>
-    <string name="import_section_hint">Run the export script on your computer once. It logs in to the vendor account and writes a JSON file with all devices and their local keys. Open that file here. The device addresses are filled in by the next network scan.</string>
+    <string name="import_section_hint">Sign in once with your LSC Smart Connect account. The app contacts the vendor cloud a single time, copies your devices and their local keys, and forgets the password. The device addresses are filled in by the next network scan. You can also open a device file exported on a computer.</string>
     <string name="import_open_file">Open the device file</string>
     <string name="import_result">Added %1$d devices. Skipped %2$d devices that were already present.</string>
     <string name="import_failed">Import failed: %1$s</string>
     <string name="import_unreadable">The file could not be read.</string>
+    <string name="import_account_email_label">Account email</string>
+    <string name="import_account_password_label">Account password</string>
+    <string name="import_account_button">Sign in and import</string>
+    <string name="import_account_running">Signing in…</string>
+    <string name="import_account_failed">Sign-in failed: %1$s</string>
 
     <string name="device_not_found">Device not found</string>
     <string name="device_online">Online</string>

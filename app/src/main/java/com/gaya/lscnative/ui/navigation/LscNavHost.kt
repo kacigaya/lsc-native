@@ -28,6 +28,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.gaya.lscnative.R
+import com.gaya.lscnative.core.export.VendorAccountExporter
 import com.gaya.lscnative.data.DeviceRepository
 import com.gaya.lscnative.data.SceneRepository
 import com.gaya.lscnative.data.SettingsRepository
@@ -82,6 +83,7 @@ fun LscNavHost() {
         deviceRepository = appGraph.deviceRepository,
         sceneRepository = appGraph.sceneRepository,
         settingsRepository = appGraph.settingsRepository,
+        accountExporter = appGraph.vendorAccountExporter,
     )
 }
 
@@ -91,6 +93,7 @@ fun LscNavHost(
     deviceRepository: DeviceRepository,
     sceneRepository: SceneRepository,
     settingsRepository: SettingsRepository,
+    accountExporter: VendorAccountExporter,
 ) {
     val themeViewModel: SettingsViewModel = viewModel(
         initializer = { SettingsViewModel(settingsRepository) },
@@ -148,7 +151,7 @@ fun LscNavHost(
                 }
                 composable(Routes.AddDevice) {
                     val addDeviceViewModel: AddDeviceViewModel = viewModel(
-                        initializer = { AddDeviceViewModel(deviceRepository) },
+                        initializer = { AddDeviceViewModel(deviceRepository, accountExporter) },
                     )
                     AddDeviceScreen(
                         viewModel = addDeviceViewModel,

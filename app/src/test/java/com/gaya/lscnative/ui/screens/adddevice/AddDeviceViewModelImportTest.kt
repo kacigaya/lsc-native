@@ -1,6 +1,7 @@
 package com.gaya.lscnative.ui.screens.adddevice
 
 import com.gaya.lscnative.R
+import com.gaya.lscnative.core.export.VendorAccountExporter
 import com.gaya.lscnative.core.model.DeviceCategory
 import com.gaya.lscnative.core.model.DeviceStatus
 import com.gaya.lscnative.core.model.DiscoveredDevice
@@ -30,17 +31,21 @@ class AddDeviceViewModelImportTest {
 
     private val dispatcher = StandardTestDispatcher()
     private lateinit var repository: FakeRepository
+    private lateinit var exporter: FakeVendorAccountExporter
 
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         repository = FakeRepository()
+        exporter = FakeVendorAccountExporter()
     }
 
     @After
     fun tearDown() {
         Dispatchers.resetMain()
     }
+
+    private fun viewModel() = AddDeviceViewModel(repository, exporter)
 
     @Test
     fun `import passes parsed devices and reports added and skipped counts`() = runTest(dispatcher) {
@@ -51,7 +56,7 @@ class AddDeviceViewModelImportTest {
                 {"id": "dev2", "localKey": "key2"}
             ]}
         """.trimIndent()
-        val viewModel = AddDeviceViewModel(repository)
+        val viewModel = AddDeviceViewModel(repository, exporter)
         advanceUntilIdle()
 
         viewModel.importDevices(json)
@@ -65,7 +70,7 @@ class AddDeviceViewModelImportTest {
 
     @Test
     fun `import reports a parse failure and touches no storage`() = runTest(dispatcher) {
-        val viewModel = AddDeviceViewModel(repository)
+        val viewModel = AddDeviceViewModel(repository, exporter)
         advanceUntilIdle()
 
         viewModel.importDevices("""{"devices": []}""")
@@ -78,7 +83,7 @@ class AddDeviceViewModelImportTest {
 
     @Test
     fun `import reports an unreadable file`() = runTest(dispatcher) {
-        val viewModel = AddDeviceViewModel(repository)
+        val viewModel = AddDeviceViewModel(repository, exporter)
         advanceUntilIdle()
 
         viewModel.importDevices(null)
@@ -86,6 +91,60 @@ class AddDeviceViewModelImportTest {
 
         assertTrue(repository.imported.isEmpty())
         assertEquals(R.string.import_unreadable, viewModel.uiMessages.first().resId)
+    }
+
+    @Test
+    fun `account sign-in exports, imports, and reports counts`() = runTest(dispatcher) {
+        repository.importResult = Result.success(1)
+        exporter.exportResult = Result.success(
+            listOf(
+                ImportedDevice(id = "dev1", localKey = "key1", name = "Light"),
+                ImportedDevice(id = "dev2", localKey = "key2"),
+            ),
+        )
+        val viewModel = AddDeviceViewModel(repository, exporter)
+        advanceUntilIdle()
+        viewModel.setAccountEmail(" user@example.com ")
+        viewModel.setAccountPassword("s3cret")
+
+        viewModel.importFromAccount()
+        advanceUntilIdle()
+
+        assertEquals("user@example.com", exporter.username)
+        assertEquals("s3cret", exporter.password)
+        assertEquals(1, repository.imported.size)
+        val message = viewModel.uiMessages.first()
+        assertEquals(R.string.import_result, message.resId)
+        assertEquals(listOf(1, 1), message.args)
+    }
+
+    @Test
+    fun `account sign-in failure reports the reason`() = runTest(dispatcher) {
+        exporter.exportResult = Result.failure(IllegalStateException("wrong credentials"))
+        val viewModel = AddDeviceViewModel(repository, exporter)
+        advanceUntilIdle()
+        viewModel.setAccountEmail("user@example.com")
+        viewModel.setAccountPassword("s3cret")
+
+        viewModel.importFromAccount()
+        advanceUntilIdle()
+
+        assertTrue(repository.imported.isEmpty())
+        val message = viewModel.uiMessages.first()
+        assertEquals(R.string.import_account_failed, message.resId)
+        assertEquals(listOf("wrong credentials"), message.args)
+    }
+
+    private class FakeVendorAccountExporter : VendorAccountExporter {
+        var username: String? = null
+        var password: String? = null
+        var exportResult: Result<List<ImportedDevice>> = Result.success(emptyList())
+
+        override suspend fun exportDevices(username: String, password: String): Result<List<ImportedDevice>> {
+            this.username = username
+            this.password = password
+            return exportResult
+        }
     }
 
     private class FakeRepository : DeviceRepository {

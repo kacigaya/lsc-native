@@ -26,13 +26,16 @@ class PrivacyGuardTest {
     }
 
     @Test
-    fun `app contains no outbound URLs`() {
+    fun `app contains no outbound urls beyond the vendor account endpoint`() {
         val violations = sourceFiles(projectRoot())
             .map { it to it.readText() }
-            .filter { (_, text) -> Regex("https?://(?!schemas\\.android\\.com)").containsMatchIn(text) }
+            .filter { (_, text) ->
+                Regex("https?://(?!schemas\\.android\\.com)(?!a1\\.tuyaeu\\.com/api\\.json\")")
+                    .containsMatchIn(text)
+            }
             .map { (file, _) -> file.relativeTo(projectRoot()).path }
             .toList()
-        assertTrue("source contains outbound URLs: $violations", violations.isEmpty())
+        assertTrue("source contains unexpected outbound URLs: $violations", violations.isEmpty())
     }
 
     @Test

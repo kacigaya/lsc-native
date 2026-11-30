@@ -7,6 +7,8 @@ import com.gaya.lscnative.automation.SceneAlarmScheduler
 import com.gaya.lscnative.automation.SceneRunner
 import com.gaya.lscnative.core.discovery.LanScanner
 import com.gaya.lscnative.core.discovery.UdpLanScanner
+import com.gaya.lscnative.core.export.VendorAccountClient
+import com.gaya.lscnative.core.export.VendorAccountExporter
 import com.gaya.lscnative.core.model.StoredDevice
 import com.gaya.lscnative.core.tuya.LanDeviceConnection
 import com.gaya.lscnative.core.tuya.TuyaLanDeviceConnection
@@ -75,6 +77,7 @@ class AppGraph private constructor(context: Context) {
             multicastLock = multicastLockOwner,
         )
     }
+    val vendorAccountExporter by lazy { VendorAccountClient() }
     val sceneRunner by lazy { SceneRunner(deviceRepository) }
     val sceneAlarmScheduler by lazy { SceneAlarmScheduler(appContext) }
     val sceneRepository by lazy { SceneRepositoryImpl(sceneStore, sceneRunner, sceneAlarmScheduler) }

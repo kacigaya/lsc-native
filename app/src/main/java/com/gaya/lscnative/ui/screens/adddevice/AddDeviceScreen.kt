@@ -125,9 +125,13 @@ fun AddDeviceScreen(viewModel: AddDeviceViewModel, onBack: () -> Unit) {
                     onSelect = viewModel::selectDevice,
                 )
                 ImportSection(
+                    state = state,
                     expanded = importExpanded,
                     onToggle = { importExpanded = !importExpanded },
                     onOpenFile = launchImportPicker,
+                    onEmail = viewModel::setAccountEmail,
+                    onPassword = viewModel::setAccountPassword,
+                    onImportFromAccount = viewModel::importFromAccount,
                 )
                 ManualEntrySection(
                     state = state,
@@ -352,10 +356,15 @@ private fun ManualEntrySection(
 
 @Composable
 private fun ImportSection(
+    state: AddDeviceUiState,
     expanded: Boolean,
     onToggle: () -> Unit,
     onOpenFile: () -> Unit,
+    onEmail: (String) -> Unit,
+    onPassword: (String) -> Unit,
+    onImportFromAccount: () -> Unit,
 ) {
+    var passwordVisible by rememberSaveable { mutableStateOf(false) }
     ExpandableSection(
         title = stringResource(R.string.import_section_title),
         expanded = expanded,
@@ -372,6 +381,60 @@ private fun ImportSection(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            OutlinedTextField(
+                value = state.accountEmail,
+                onValueChange = onEmail,
+                singleLine = true,
+                label = { Text(stringResource(R.string.import_account_email_label)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = state.accountPassword,
+                onValueChange = onPassword,
+                singleLine = true,
+                label = { Text(stringResource(R.string.import_account_password_label)) },
+                visualTransformation = if (passwordVisible) {
+                    VisualTransformation.None
+                } else {
+                    PasswordVisualTransformation()
+                },
+                trailingIcon = {
+                    TextButton(onClick = { passwordVisible = !passwordVisible }) {
+                        Text(
+                            stringResource(
+                                if (passwordVisible) R.string.action_hide else R.string.action_show,
+                            ),
+                        )
+                    }
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Button(
+                onClick = onImportFromAccount,
+                enabled = state.accountEmail.isNotBlank() && state.accountPassword.isNotBlank() &&
+                    !state.accountImporting,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.import_account_button))
+            }
+            if (state.accountImporting) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                    )
+                    Text(
+                        text = stringResource(R.string.import_account_running),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             OutlinedButton(
                 onClick = onOpenFile,
                 modifier = Modifier.fillMaxWidth(),

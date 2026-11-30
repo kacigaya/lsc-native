@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gaya.lscnative.R
 import com.gaya.lscnative.core.TuyaProtocolVersion
+import com.gaya.lscnative.core.export.VendorAccountExporter
 import com.gaya.lscnative.core.model.DiscoveredDevice
 import com.gaya.lscnative.core.model.DpValue
 import com.gaya.lscnative.core.model.parseDeviceImport
@@ -36,9 +37,15 @@ data class AddDeviceUiState(
     val testDps: Map<Int, DpValue>? = null,
     val testError: String? = null,
     val adding: Boolean = false,
+    val accountEmail: String = "",
+    val accountPassword: String = "",
+    val accountImporting: Boolean = false,
 )
 
-class AddDeviceViewModel(private val deviceRepository: DeviceRepository) : ViewModel() {
+class AddDeviceViewModel(
+    private val deviceRepository: DeviceRepository,
+    private val accountExporter: VendorAccountExporter,
+) : ViewModel() {
 
     private val uiState = MutableStateFlow(AddDeviceUiState())
     private val messages = Channel<SnackbarMessage>(Channel.BUFFERED)
@@ -98,6 +105,39 @@ class AddDeviceViewModel(private val deviceRepository: DeviceRepository) : ViewM
 
     fun setManualVersion(version: TuyaProtocolVersion) {
         uiState.update { it.copy(manualVersion = version) }
+    }
+
+    fun setAccountEmail(value: String) {
+        uiState.update { it.copy(accountEmail = value) }
+    }
+
+    fun setAccountPassword(value: String) {
+        uiState.update { it.copy(accountPassword = value) }
+    }
+
+    fun importFromAccount() {
+        val current = uiState.value
+        val email = current.accountEmail.trim()
+        if (email.isEmpty() || current.accountPassword.isEmpty()) return
+        if (current.accountImporting) return
+        viewModelScope.launch {
+            uiState.update { it.copy(accountImporting = true) }
+            val exported = accountExporter.exportDevices(email, current.accountPassword).getOrElse { error ->
+                uiState.update { it.copy(accountImporting = false) }
+                messages.send(SnackbarMessage(R.string.import_account_failed, listOf(error.message ?: "")))
+                return@launch
+            }
+            deviceRepository.importDevices(exported).fold(
+                onSuccess = { added ->
+                    uiState.update { it.copy(accountImporting = false, accountPassword = "") }
+                    messages.send(SnackbarMessage(R.string.import_result, listOf(added, exported.size - added)))
+                },
+                onFailure = { error ->
+                    uiState.update { it.copy(accountImporting = false) }
+                    messages.send(SnackbarMessage(R.string.import_failed, listOf(error.message ?: "")))
+                },
+            )
+        }
     }
 
     fun selectDevice(discovered: DiscoveredDevice) {
