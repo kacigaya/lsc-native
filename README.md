@@ -39,6 +39,7 @@ The three permissions are the minimum for local network control:
 - LAN device discovery (UDP broadcast scan, live refresh)
 - Add devices by IP/ID or from scan, with per-device local key stored in
   Android Keystore (AES-256-GCM)
+- Bulk device import from a vendor-account export file
 - Device control driven by the device's own data points: switches, dimmers,
   colour temperature, colour
 - Scenes: one-tap group control
@@ -77,10 +78,30 @@ reinstall.
 ## Getting a device local key
 
 Devices pair to the vendor cloud when first provisioned; the per-device local
-key is issued at that point and is required for local control. Export it once
-from the vendor ecosystem (for example with the open-source Tuya tooling used
-by Home Assistant integrations) and paste it when adding the device. The key
-never leaves the phone and is stored encrypted.
+key is issued at that point and is required for local control. Exporting the
+keys is the one deliberate cloud contact in the whole workflow, and it happens
+on your computer, not in the app.
+
+1. On a computer with Python 3.9 or newer:
+   ```
+   python3 -m pip install tuya-mobile
+   python3 tools/export_devices.py --username you@example.com
+   ```
+   Use your LSC Smart Connect email (or phone number with
+   `--country-code`). Enter the account password when prompted. The script
+   contacts `a1.tuyaeu.com` once, with your credentials, and writes
+   `devices.json` with every device of the account and its local key. The
+   protocol details are documented in
+   `docs/reverse-engineering/cloud-export.md`.
+2. Copy `devices.json` to the phone, open LSC Native, choose
+   **Add device → Import from a file**, and pick it. Devices that are already
+   saved are skipped.
+3. Stay on the add screen so the scan runs: each imported device receives its
+   current network address from the scan announcements.
+
+The app itself never talks to any cloud. The key never leaves the phone and is
+stored encrypted. For a single device you can also use manual entry with a key
+obtained from any Tuya-compatible tooling, and paste it when adding.
 
 ## Limitations
 
