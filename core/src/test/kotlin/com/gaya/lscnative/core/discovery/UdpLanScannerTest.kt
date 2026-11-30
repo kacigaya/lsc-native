@@ -93,7 +93,7 @@ class UdpLanScannerTest {
         factory.sockets.getValue(6666).datagrams.send(UdpDatagram(SCHEMA_JSON.toByteArray(), "192.168.1.23", 6666))
         factory.sockets.getValue(6666).datagrams.send(UdpDatagram(SCHEMA_JSON.toByteArray(), "192.168.1.23", 6666))
 
-        advanceTimeBy(10_000)
+        advanceTimeBy(15_000)
         job.join()
         assertEquals(listOf(SCHEMA_DEVICE), devices.await())
     }
@@ -109,7 +109,7 @@ class UdpLanScannerTest {
         val encrypted = TuyaCrypto.ecbEncrypt(securityKey(), SCHEMA_JSON.toByteArray())
         factory.sockets.getValue(6667).datagrams.send(UdpDatagram(encrypted, "192.168.1.23", 6667))
 
-        advanceTimeBy(10_000)
+        advanceTimeBy(15_000)
         job.join()
         assertEquals(listOf(SCHEMA_DEVICE), devices.await())
     }
@@ -132,7 +132,7 @@ class UdpLanScannerTest {
         corrupt[30] = (corrupt[30].toInt() xor 0x01).toByte()
         factory.sockets.getValue(6667).datagrams.send(UdpDatagram(corrupt, "192.168.1.23", 6667))
 
-        advanceTimeBy(10_000)
+        advanceTimeBy(15_000)
         job.join()
         assertEquals(listOf(SCHEMA_DEVICE), devices.await())
     }
@@ -154,7 +154,7 @@ class UdpLanScannerTest {
         val otherDevice = SCHEMA_JSON.replace("062000415cfac1f3d2a4", "062000415cfac1f3d2a5")
         factory.sockets.getValue(6666).datagrams.send(UdpDatagram(otherDevice.toByteArray(), "192.168.1.24", 6666))
 
-        advanceTimeBy(10_000)
+        advanceTimeBy(15_000)
         job.join()
         val found = devices.await()
         assertEquals(2, found.size)
@@ -174,12 +174,12 @@ class UdpLanScannerTest {
         }
 
         advanceTimeBy(3_000)
-        advanceTimeBy(7_000)
+        advanceTimeBy(12_000)
         job.join()
         assertTrue(finished.isCompleted)
 
         val probe = factory.sockets.getValue(6000)
-        assertEquals(2, probe.sends.size)
+        assertEquals(3, probe.sends.size)
         val first = probe.sends[0]
         assertEquals(0L, first.first)
         assertEquals("255.255.255.255", first.second.first)
@@ -196,6 +196,11 @@ class UdpLanScannerTest {
         assertEquals(2, Frame35.parseHeader(second.second.third).seq)
         val secondPlain = Frame35.decode(second.second.third, key = securityKey())
         assertEquals("{\"ip\":\"192.168.1.50\",\"from\":\"app\"}", String(secondPlain.plaintext, Charsets.UTF_8))
+
+        val third = probe.sends[2]
+        assertEquals(6_000L, third.first)
+        assertEquals("255.255.255.255", third.second.first)
+        assertEquals(3, Frame35.parseHeader(third.second.third).seq)
     }
 
     @Test
@@ -204,7 +209,7 @@ class UdpLanScannerTest {
         val scanner = scannerOf(factory)
         val devices = CompletableDeferred<List<DiscoveredDevice>>()
         val job = backgroundScope.launch { devices.complete(scanner.scan().toList()) }
-        advanceTimeBy(10_000)
+        advanceTimeBy(15_000)
         job.join()
         assertEquals(emptyList<DiscoveredDevice>(), devices.await())
     }
@@ -218,7 +223,7 @@ class UdpLanScannerTest {
         val job = backgroundScope.launch { devices.complete(scanner.scan().toList()) }
 
         factory.sockets.getValue(6000).datagrams.send(UdpDatagram(SCHEMA_JSON.toByteArray(), "192.168.1.23", 7000))
-        advanceTimeBy(10_000)
+        advanceTimeBy(15_000)
         job.join()
         assertEquals(listOf(SCHEMA_DEVICE), devices.await())
     }
@@ -227,5 +232,28 @@ class UdpLanScannerTest {
     fun defaultSecurityKeyIsTheExtractedVendorKey() {
         assertEquals("c6f23aef1cafb170b8d812d7509c8e6d", UdpLanScanner.DEFAULT_SECURITY_KEY_HEX)
         assertEquals(16, securityKey().size)
+    }
+
+    @Test
+    fun encryptedAnnouncementWithFirmwareKeyIsDecrypted() {
+        val digest = java.security.MessageDigest.getInstance("MD5")
+        digest.update("yGAdlopoPVldABfn".toByteArray(Charsets.US_ASCII))
+        val firmwareKey = digest.digest()
+        assertEquals(16, firmwareKey.size)
+
+        val encrypted = TuyaCrypto.ecbEncrypt(firmwareKey, SCHEMA_JSON.toByteArray())
+        val device = parseDiscoveryDatagram(encrypted, listOf(firmwareKey))
+        assertEquals(SCHEMA_DEVICE, device)
+    }
+
+    @Test
+    fun gcmFramedAnnouncementWithFirmwareKeyIsDecrypted() {
+        val digest = java.security.MessageDigest.getInstance("MD5")
+        digest.update("yGAdlopoPVldABfn".toByteArray(Charsets.US_ASCII))
+        val firmwareKey = digest.digest()
+
+        val frame = Frame35.encode(11, TuyaCommand.STATUS, SCHEMA_JSON.toByteArray(), firmwareKey)
+        val device = parseDiscoveryDatagram(frame, listOf(securityKey(), firmwareKey))
+        assertEquals(SCHEMA_DEVICE, device)
     }
 }

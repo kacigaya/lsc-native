@@ -25,7 +25,7 @@ class DiscoveryGuardTest {
         val key = TuyaCrypto.hexDecode(UdpLanScanner.DEFAULT_SECURITY_KEY_HEX)
         val hostile = "{\"ip\":\"203.0.113.9\",\"gwId\":\"GW2\"}".toByteArray(Charsets.UTF_8)
         val encrypted = TuyaCrypto.ecbEncrypt(key, hostile)
-        assertNull(parseDiscoveryDatagram(encrypted, key))
+        assertNull(parseDiscoveryDatagram(encrypted, listOf(key)))
     }
 
     @Test

@@ -24,8 +24,8 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
 class UdpLanScanner(
-    private val securityKeyHex: String = DEFAULT_SECURITY_KEY_HEX,
-    private val scanWindowMillis: Long = 10_000L,
+    securityKeyHex: String = DEFAULT_SECURITY_KEY_HEX,
+    private val scanWindowMillis: Long = 15_000L,
     private val secondBroadcastDelayMillis: Long = 3_000L,
     private val socketFactory: UdpSocketFactory = UdpSocketFactory { port -> RealUdpSocket(port) },
     private val localAddress: () -> String? = ::defaultLocalIpv4,
@@ -37,6 +37,14 @@ class UdpLanScanner(
     init {
         require(securityKey.size == 16) { "security key must decode to 16 bytes" }
     }
+
+    private val candidateKeys: List<ByteArray> = sequence {
+        yield(deviceAnnouncementKey())
+        yield(securityKey)
+        yield(ByteArray(KEY_LENGTH))
+    }
+        .distinctBy { it.contentHashCode() }
+        .toList()
 
     override fun scan(): Flow<DiscoveredDevice> = channelFlow {
         val seen = ConcurrentHashMap.newKeySet<String>()
@@ -55,6 +63,10 @@ class UdpLanScanner(
             launch {
                 delay(secondBroadcastDelayMillis)
                 sendDiscoveryBroadcast(probe, subnetBroadcastAddress() ?: GLOBAL_BROADCAST, broadcastSequence)
+            }
+            launch {
+                delay(secondBroadcastDelayMillis * 2)
+                sendDiscoveryBroadcast(probe, GLOBAL_BROADCAST, broadcastSequence)
             }
             delay(scanWindowMillis)
         } finally {
@@ -85,7 +97,7 @@ class UdpLanScanner(
             } catch (e: Exception) {
                 return
             }
-            val device = parseDiscoveryDatagram(datagram.data, securityKey) ?: continue
+            val device = parseDiscoveryDatagram(datagram.data, candidateKeys) ?: continue
             if (seen.add(device.gwId)) send(device)
         }
     }
@@ -109,21 +121,33 @@ class UdpLanScanner(
         const val DISCOVERY_PORT = 7000
         const val PROBE_SOURCE_PORT = 6000
         const val GLOBAL_BROADCAST = "255.255.255.255"
+        const val KEY_LENGTH = 16
         val LISTEN_PORTS = listOf(6666, 6667, 7000)
     }
 }
 
 private val AP_CONFIG_COMMANDS = setOf(17, 21)
 
-internal fun parseDiscoveryDatagram(data: ByteArray, securityKey: ByteArray): DiscoveredDevice? {
+internal fun deviceAnnouncementKey(): ByteArray {
+    val digest = java.security.MessageDigest.getInstance("MD5")
+    return digest.digest("yGAdlopoPVldABfn".toByteArray(Charsets.US_ASCII))
+}
+
+internal fun parseDiscoveryDatagram(data: ByteArray, candidateKeys: List<ByteArray>): DiscoveredDevice? {
     if (data.size >= 4 && TuyaCrypto.readU32(data, 0).toInt() == Frame35.PREFIX) {
-        val decoded = runCatching { Frame35.decode(data, key = securityKey) }.getOrNull() ?: return null
-        if (decoded.cmd in AP_CONFIG_COMMANDS) return null
-        return parseDiscoveryJson(String(decoded.plaintext, Charsets.UTF_8))
+        for (key in candidateKeys) {
+            val decoded = runCatching { Frame35.decode(data, key = key) }.getOrNull() ?: continue
+            if (decoded.cmd in AP_CONFIG_COMMANDS) return null
+            parseDiscoveryJson(String(decoded.plaintext, Charsets.UTF_8))?.let { return it }
+        }
+        return null
     }
     parseDiscoveryJson(String(data, Charsets.UTF_8))?.let { return it }
-    val decrypted = runCatching { TuyaCrypto.ecbDecrypt(securityKey, data) }.getOrNull() ?: return null
-    return parseDiscoveryJson(String(decrypted, Charsets.UTF_8))
+    for (key in candidateKeys) {
+        val decrypted = runCatching { TuyaCrypto.ecbDecrypt(key, data) }.getOrNull() ?: continue
+        parseDiscoveryJson(String(decrypted, Charsets.UTF_8))?.let { return it }
+    }
+    return null
 }
 
 internal fun parseDiscoveryJson(text: String): DiscoveredDevice? {

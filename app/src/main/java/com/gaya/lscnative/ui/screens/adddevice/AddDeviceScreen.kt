@@ -184,6 +184,13 @@ private fun ScanSection(state: AddDeviceUiState, onRescan: () -> Unit) {
                     Text(stringResource(R.string.action_scan_again))
                 }
             }
+            if (state.found.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.scan_none_found),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         Text(
             text = stringResource(R.string.scan_hint),

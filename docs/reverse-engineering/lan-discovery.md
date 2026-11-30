@@ -110,6 +110,10 @@ OBSERVED + VERIFIED (native lab):
 - Example (lab, security content set): plaintext `{"gwId":"GW1","dps":{"1":true}}` (25 B) → 32 B ciphertext `0d340a2d0325f5b9f978dec0f97b96d4db5e191072c44a190fdfed2b4460e789` (deterministic — ECB).
 - Decryption of responses: `gcmDecryptData([B)[B` handles the new-generation (0x6699-framed GCM) datagrams; `parseAesData([B, String)[B` handles AES-ECB with an explicit key.
 
+### 4.1 Device-side announcement key (v0.1.1 finding)
+
+The key extracted from the app (`c6f23aef1cafb170b8d812d7509c8e6d`) is the app's own security content. Field reports with real devices (v0.1.0 shipped with only this key and discovered nothing) show that device firmware encrypts its own 6667 announcements with the long-documented Tuya UDP broadcast key `MD5("yGAdlopoPVldABfn")` = `6c1ec8e2bb9bb59ab50b0daf649b410a`, the same key used by open-source scanners. The vendor app does not depend on decrypting these announcements (its device list comes from the cloud), which is why both keys coexist. The clean-room scanner therefore tries, in order: the firmware announcement key, the app security content, and the 16 zero bytes fallback, for both AES-ECB and 0x6699 GCM datagrams.
+
 ## 5. Port 6669 — AP-config ACK broadcast
 
 `com/thingclips/smart/config/ThingAPConfig.java:6103`:
