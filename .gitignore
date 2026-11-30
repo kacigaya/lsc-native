@@ -9,3 +9,5 @@ local.properties
 !debug.keystore
 .kotlin/
 *.log
+
+__pycache__/
