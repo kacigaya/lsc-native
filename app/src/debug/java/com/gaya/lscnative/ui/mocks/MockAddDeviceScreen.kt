@@ -2,8 +2,6 @@ package com.gaya.lscnative.ui.mocks
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -27,7 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,15 +33,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import app.kit.theme.Space
+import app.kit.theme.ThemeMode
+import app.kit.ui.Choice
+import app.kit.ui.ChoiceButtons
+import app.kit.ui.SectionTitle
 import com.gaya.lscnative.R
-import com.gaya.lscnative.data.ThemeMode
 import com.gaya.lscnative.ui.components.CategoryAvatar
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -72,14 +69,11 @@ internal fun MockAddDeviceScreen() {
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
+                .padding(horizontal = Space.ScreenMargin, vertical = Space.S16),
+            verticalArrangement = Arrangement.spacedBy(Space.S24),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    text = stringResource(R.string.scan_title),
-                    style = MaterialTheme.typography.titleMedium,
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S12)) {
+                SectionTitle(stringResource(R.string.scan_title))
                 LinearWavyProgressIndicator(
                     progress = { 0.45f },
                     modifier = Modifier.fillMaxWidth(),
@@ -91,10 +85,7 @@ internal fun MockAddDeviceScreen() {
                 )
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = stringResource(R.string.scan_found),
-                    style = MaterialTheme.typography.titleMedium,
-                )
+                SectionTitle(stringResource(R.string.scan_found))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     MockFoundTile(
                         device = MockCeilingLight,
@@ -108,11 +99,8 @@ internal fun MockAddDeviceScreen() {
                     )
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    text = stringResource(R.string.import_section_title),
-                    style = MaterialTheme.typography.titleMedium,
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S12)) {
+                SectionTitle(stringResource(R.string.import_section_title))
                 Text(
                     text = stringResource(R.string.import_section_hint),
                     style = MaterialTheme.typography.bodyMedium,
@@ -143,11 +131,8 @@ internal fun MockAddDeviceScreen() {
                     Text("Sign in and import")
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    text = stringResource(R.string.manual_entry_title),
-                    style = MaterialTheme.typography.titleMedium,
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S12)) {
+                SectionTitle(stringResource(R.string.manual_entry_title))
                 OutlinedTextField(
                     value = MockCeilingLight.ip,
                     onValueChange = {},
@@ -222,40 +207,24 @@ private fun MockFoundTile(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MockProtocolPicker(selected: String, onSelect: (String) -> Unit) {
     val options = listOf("3.1", "3.3", "3.4", "3.5", "3.5.1")
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-    ) {
-        options.forEachIndexed { index, label ->
-            ToggleButton(
-                checked = selected == label,
-                onCheckedChange = { onSelect(label) },
-                shapes = when (index) {
-                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                },
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics { role = Role.RadioButton },
-            ) {
-                Text(label)
-            }
-        }
-    }
+    ChoiceButtons(
+        choices = options.map { Choice(it) },
+        selected = options.indexOf(selected),
+        onSelect = { onSelect(options[it]) },
+    )
 }
 
 @Preview(name = "Add device light", widthDp = 412, heightDp = 892)
 @Composable
 private fun MockAddDeviceLight() {
-    MockPreviewTheme(mode = ThemeMode.LIGHT) { MockAddDeviceScreen() }
+    MockPreviewTheme(mode = ThemeMode.Light) { MockAddDeviceScreen() }
 }
 
 @Preview(name = "Add device dark", widthDp = 412, heightDp = 892)
 @Composable
 private fun MockAddDeviceDark() {
-    MockPreviewTheme(mode = ThemeMode.DARK) { MockAddDeviceScreen() }
+    MockPreviewTheme(mode = ThemeMode.Dark) { MockAddDeviceScreen() }
 }

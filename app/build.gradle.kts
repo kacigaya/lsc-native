@@ -6,7 +6,11 @@ plugins {
 
 android {
     namespace = "com.gaya.lscnative"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.gaya.lscnative"
@@ -55,6 +59,7 @@ android {
 
 dependencies {
     implementation(project(":core"))
+    implementation(libs.kit.ui)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

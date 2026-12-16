@@ -3,33 +3,25 @@ package com.gaya.lscnative.ui.screens.settings
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.kit.theme.Space
+import app.kit.theme.ThemeMode
+import app.kit.ui.SettingsGroup
+import app.kit.ui.SettingsRow
+import app.kit.ui.ThemePicker
 import com.gaya.lscnative.R
-import com.gaya.lscnative.data.ThemeMode
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,8 +39,8 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
+                .padding(horizontal = Space.ScreenMargin, vertical = Space.S16),
+            verticalArrangement = Arrangement.spacedBy(Space.S24),
         ) {
             AppearanceSection(
                 themeMode = themeMode,
@@ -63,7 +55,6 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AppearanceSection(
     themeMode: ThemeMode,
@@ -72,147 +63,93 @@ private fun AppearanceSection(
     onDynamicColor: (Boolean) -> Unit,
 ) {
     val dynamicSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            text = stringResource(R.string.settings_appearance_title),
-            style = MaterialTheme.typography.titleMedium,
-        )
-        val options = listOf(
-            ThemeMode.SYSTEM to R.string.theme_system,
-            ThemeMode.LIGHT to R.string.theme_light,
-            ThemeMode.DARK to R.string.theme_dark,
-        )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-        ) {
-            options.forEachIndexed { index, (mode, labelRes) ->
-                ToggleButton(
-                    checked = themeMode == mode,
-                    onCheckedChange = { onThemeMode(mode) },
-                    shapes = when (index) {
-                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                        options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+    SettingsGroup(title = stringResource(R.string.settings_appearance_title)) {
+        ThemePicker(
+            themeMode = themeMode,
+            onThemeModeChange = onThemeMode,
+            title = stringResource(R.string.settings_theme_label),
+            label = { mode ->
+                stringResource(
+                    when (mode) {
+                        ThemeMode.System -> R.string.theme_system
+                        ThemeMode.Light -> R.string.theme_light
+                        ThemeMode.Dark -> R.string.theme_dark
                     },
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics { role = Role.RadioButton },
-                ) {
-                    Text(stringResource(labelRes))
-                }
-            }
-        }
-        SegmentedListItem(
-            checked = dynamicColor,
-            onCheckedChange = onDynamicColor,
-            enabled = dynamicSupported,
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-            supportingContent = {
-                Text(
-                    text = stringResource(
-                        if (dynamicSupported) {
-                            R.string.settings_dynamic_color_desc
-                        } else {
-                            R.string.settings_dynamic_color_support
-                        },
-                    ),
                 )
             },
-            trailingContent = {
-                Switch(checked = dynamicColor, onCheckedChange = null, enabled = dynamicSupported)
-            },
-        ) {
-            Text(stringResource(R.string.settings_dynamic_color_label))
-        }
+            index = 0,
+            count = 2,
+        )
+        SettingsRow(
+            title = stringResource(R.string.settings_dynamic_color_label),
+            summary = stringResource(
+                if (dynamicSupported) {
+                    R.string.settings_dynamic_color_desc
+                } else {
+                    R.string.settings_dynamic_color_support
+                },
+            ),
+            index = 1,
+            count = 2,
+            enabled = dynamicSupported,
+            checked = dynamicColor,
+            onCheckedChange = onDynamicColor,
+        )
     }
 }
 
 @Composable
 private fun AboutSection() {
-    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-        Text(
-            text = stringResource(R.string.settings_about_title),
-            style = MaterialTheme.typography.titleMedium,
+    SettingsGroup(title = stringResource(R.string.settings_about_title)) {
+        SettingsRow(
+            title = stringResource(R.string.settings_app_name_label),
+            index = 0,
+            count = 2,
+            trailing = { Text(stringResource(R.string.app_name)) },
         )
-        SegmentedListItem(
-            onClick = {},
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
-            trailingContent = { Text(stringResource(R.string.app_name)) },
-        ) {
-            Text(stringResource(R.string.settings_app_name_label))
-        }
-        SegmentedListItem(
-            onClick = {},
-            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
-            trailingContent = { Text(stringResource(R.string.settings_version_value)) },
-        ) {
-            Text(stringResource(R.string.settings_version_label))
-        }
+        SettingsRow(
+            title = stringResource(R.string.settings_version_label),
+            index = 1,
+            count = 2,
+            trailing = { Text(stringResource(R.string.settings_version_value)) },
+        )
     }
 }
 
 @Composable
 private fun PrivacySection() {
-    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-        Text(
-            text = stringResource(R.string.settings_privacy_title),
-            style = MaterialTheme.typography.titleMedium,
+    SettingsGroup(title = stringResource(R.string.settings_privacy_title)) {
+        SettingsRow(
+            title = stringResource(R.string.settings_privacy_local_label),
+            summary = stringResource(R.string.settings_privacy_body),
         )
-        SegmentedListItem(
-            onClick = {},
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-        ) {
-            Text(
-                text = stringResource(R.string.settings_privacy_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
     }
 }
 
 @Composable
 private fun PermissionsSection() {
-    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-        Text(
-            text = stringResource(R.string.settings_permissions_title),
-            style = MaterialTheme.typography.titleMedium,
+    SettingsGroup(title = stringResource(R.string.settings_permissions_title)) {
+        PermissionRow(
+            label = R.string.permission_internet_label,
+            name = R.string.permission_internet_name,
+            why = R.string.permission_internet_why,
+            index = 0,
         )
-        SegmentedListItem(
-            onClick = {},
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
-            supportingContent = {
-                Column {
-                    Text(
-                        text = stringResource(R.string.permission_internet_name),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    Text(
-                        text = stringResource(R.string.permission_internet_why),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-            },
-        ) {
-            Text(stringResource(R.string.permission_internet_label))
-        }
-        SegmentedListItem(
-            onClick = {},
-            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
-            supportingContent = {
-                Column {
-                    Text(
-                        text = stringResource(R.string.permission_multicast_name),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    Text(
-                        text = stringResource(R.string.permission_multicast_why),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-            },
-        ) {
-            Text(stringResource(R.string.permission_multicast_label))
-        }
+        PermissionRow(
+            label = R.string.permission_multicast_label,
+            name = R.string.permission_multicast_name,
+            why = R.string.permission_multicast_why,
+            index = 1,
+        )
     }
+}
+
+@Composable
+private fun PermissionRow(label: Int, name: Int, why: Int, index: Int) {
+    SettingsRow(
+        title = stringResource(label),
+        summary = "${stringResource(name)}\n${stringResource(why)}",
+        index = index,
+        count = 2,
+    )
 }

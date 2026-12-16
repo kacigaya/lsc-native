@@ -24,8 +24,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.ShortNavigationBar
-import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,16 +44,19 @@ import com.gaya.lscnative.core.model.DeviceCategory
 import com.gaya.lscnative.core.model.DeviceStatus
 import com.gaya.lscnative.core.model.DpValue
 import com.gaya.lscnative.core.model.StoredDevice
-import com.gaya.lscnative.data.ThemeMode
+import app.kit.theme.ThemeMode
 import com.gaya.lscnative.ui.components.KnownDpRanges
-import com.gaya.lscnative.ui.theme.LscNativeTheme
+import app.kit.theme.KitTheme
+import app.kit.theme.Space
+import app.kit.ui.FloatingNavBar
+import com.gaya.lscnative.ui.theme.LscBrand
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
 @Composable
 internal fun MockPreviewTheme(mode: ThemeMode, content: @Composable () -> Unit) {
-    LscNativeTheme(themeMode = mode, dynamicColor = false) { content() }
+    KitTheme(brand = LscBrand, themeMode = mode, dynamicColor = false) { content() }
 }
 
 private data class MockNavItem(val icon: ImageVector, val label: String)
@@ -68,15 +69,19 @@ private val MockNavItems = listOf(
 
 @Composable
 internal fun MockBottomNav(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    ShortNavigationBar(modifier = modifier) {
-        MockNavItems.forEachIndexed { index, item ->
-            ShortNavigationBarItem(
-                selected = selected == index,
-                onClick = { onSelect(index) },
-                icon = { Icon(item.icon, contentDescription = null) },
-                label = { Text(item.label) },
-            )
-        }
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(bottom = Space.S16),
+        contentAlignment = Alignment.Center,
+    ) {
+        FloatingNavBar(
+            tabs = MockNavItems.mapIndexed { index, item ->
+                Triple(index, item.label, @Composable { Icon(item.icon, contentDescription = null) })
+            },
+            selected = selected,
+            onSelect = onSelect,
+        )
     }
 }
 

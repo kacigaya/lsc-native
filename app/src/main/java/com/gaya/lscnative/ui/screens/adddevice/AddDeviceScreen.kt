@@ -4,8 +4,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -21,7 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -37,7 +33,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,15 +45,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.kit.theme.Space
+import app.kit.ui.Choice
+import app.kit.ui.ChoiceButtons
+import app.kit.ui.SectionTitle
 import com.gaya.lscnative.R
 import com.gaya.lscnative.core.TuyaProtocolVersion
 import com.gaya.lscnative.core.model.DiscoveredDevice
@@ -115,8 +111,8 @@ fun AddDeviceScreen(viewModel: AddDeviceViewModel, onBack: () -> Unit) {
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(horizontal = Space.ScreenMargin, vertical = Space.S16),
+            verticalArrangement = Arrangement.spacedBy(Space.S16),
         ) {
             val selectedDevice = state.selected
             if (selectedDevice == null) {
@@ -191,7 +187,7 @@ fun AddDeviceScreen(viewModel: AddDeviceViewModel, onBack: () -> Unit) {
                     onAdd = viewModel::addDevice,
                 )
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.S8))
         }
     }
 }
@@ -200,14 +196,11 @@ fun AddDeviceScreen(viewModel: AddDeviceViewModel, onBack: () -> Unit) {
 private fun ScanSection(state: AddDeviceUiState, onRescan: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(Space.S8),
     ) {
         if (state.scanning) {
             LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
-            Text(
-                text = stringResource(R.string.scan_title),
-                style = MaterialTheme.typography.titleMedium,
-            )
+            SectionTitle(stringResource(R.string.scan_title))
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -245,10 +238,7 @@ private fun FoundDevicesSection(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(
-            text = stringResource(R.string.scan_found),
-            style = MaterialTheme.typography.titleMedium,
-        )
+        SectionTitle(stringResource(R.string.scan_found))
         state.found.chunked(2).forEach { rowDevices ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 rowDevices.forEach { discovered ->
@@ -286,7 +276,7 @@ private fun FoundTile(
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(Space.S2),
             ) {
                 Text(
                     text = discovered.ip,
@@ -315,7 +305,6 @@ private fun FoundTile(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ManualEntrySection(
     state: AddDeviceUiState,
@@ -334,8 +323,8 @@ private fun ManualEntrySection(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = Space.S16),
+            verticalArrangement = Arrangement.spacedBy(Space.S8),
         ) {
             OutlinedTextField(
                 value = state.manualIp,
@@ -356,28 +345,12 @@ private fun ManualEntrySection(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-            ) {
-                TuyaProtocolVersion.entries.forEachIndexed { index, version ->
-                    ToggleButton(
-                        checked = version == state.manualVersion,
-                        onCheckedChange = { onVersion(version) },
-                        shapes = when (index) {
-                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                            TuyaProtocolVersion.entries.lastIndex ->
-                                ButtonGroupDefaults.connectedTrailingButtonShapes()
-                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .semantics { role = Role.RadioButton },
-                    ) {
-                        Text(version.wireTag)
-                    }
-                }
-            }
+            val versions = TuyaProtocolVersion.entries
+            ChoiceButtons(
+                choices = versions.map { Choice(it.wireTag) },
+                selected = versions.indexOf(state.manualVersion),
+                onSelect = { onVersion(versions[it]) },
+            )
             FilledTonalButton(
                 onClick = onUse,
                 enabled = state.manualIp.isNotBlank() && state.manualDeviceId.isNotBlank(),
@@ -409,8 +382,8 @@ private fun ImportSection(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = Space.S16),
+            verticalArrangement = Arrangement.spacedBy(Space.S8),
         ) {
             Text(
                 text = stringResource(R.string.import_section_hint),
@@ -459,7 +432,7 @@ private fun ImportSection(
             if (state.accountImporting) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Space.S8),
                 ) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(16.dp),
@@ -488,8 +461,8 @@ private fun SelectedDeviceHeader(selected: DiscoveredDevice, onChooseOther: () -
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(Space.S16),
+            verticalArrangement = Arrangement.spacedBy(Space.S4),
         ) {
             Text(
                 text = stringResource(R.string.add_selected_device),
@@ -520,7 +493,7 @@ private fun TestSection(
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(Space.S8),
     ) {
         FilledTonalButton(
             onClick = onTest,
@@ -532,7 +505,7 @@ private fun TestSection(
         if (state.testing) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(Space.S8),
             ) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(16.dp),
@@ -557,8 +530,8 @@ private fun TestSection(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                        .padding(Space.S16),
+                    verticalArrangement = Arrangement.spacedBy(Space.S8),
                 ) {
                     Text(
                         text = stringResource(R.string.add_test_success),

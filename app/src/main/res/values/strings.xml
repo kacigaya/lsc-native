@@ -100,6 +100,7 @@
     <string name="device_raw_dps_empty">No data points cached yet</string>
     <string name="device_delete_title">Delete device?</string>
     <string name="device_delete_body">This permanently removes %1$s and its local key from this phone.</string>
+    <string name="device_loading">Loading device</string>
     <string name="device_renamed">Device renamed</string>
     <string name="command_sent">Command sent</string>
     <string name="command_failed">Command failed: %1$s</string>
@@ -172,6 +173,7 @@
 
     <string name="settings_title">Settings</string>
     <string name="settings_appearance_title">Appearance</string>
+    <string name="settings_theme_label">Theme</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
@@ -183,6 +185,7 @@
     <string name="settings_version_label">Version</string>
     <string name="settings_version_value">0.4.0</string>
     <string name="settings_privacy_title">Privacy</string>
+    <string name="settings_privacy_local_label">Local network only</string>
     <string name="settings_privacy_body">LSC Native works entirely on your local network. There is no account, no telemetry, and no cloud service; all communication stays on your network.</string>
     <string name="settings_permissions_title">Permissions</string>
     <string name="permission_internet_label">Internet</string>

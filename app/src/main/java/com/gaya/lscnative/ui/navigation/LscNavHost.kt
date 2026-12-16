@@ -1,18 +1,19 @@
 package com.gaya.lscnative.ui.navigation
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ShortNavigationBar
-import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -45,7 +46,10 @@ import com.gaya.lscnative.ui.screens.scenes.ScenesScreen
 import com.gaya.lscnative.ui.screens.scenes.ScenesViewModel
 import com.gaya.lscnative.ui.screens.settings.SettingsScreen
 import com.gaya.lscnative.ui.screens.settings.SettingsViewModel
-import com.gaya.lscnative.ui.theme.LscNativeTheme
+import app.kit.theme.KitTheme
+import app.kit.theme.Space
+import app.kit.ui.FloatingNavBar
+import com.gaya.lscnative.ui.theme.LscBrand
 
 object Routes {
     const val Home = "home"
@@ -103,7 +107,8 @@ fun LscNavHost(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
-    LscNativeTheme(
+    KitTheme(
+        brand = LscBrand,
         themeMode = themeMode,
         dynamicColor = dynamicColor,
     ) {
@@ -206,20 +211,29 @@ private fun LscBottomNavigation(
     currentRoute: String?,
     navController: NavHostController,
 ) {
-    ShortNavigationBar {
-        topLevelDestinations.forEach { destination ->
-            ShortNavigationBarItem(
-                selected = currentRoute == destination.route,
-                onClick = {
-                    navController.navigate(destination.route) {
-                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                },
-                icon = { Icon(destination.icon, contentDescription = null) },
-                label = { Text(stringResource(destination.labelRes)) },
-            )
-        }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(bottom = Space.S16),
+        contentAlignment = Alignment.Center,
+    ) {
+        FloatingNavBar(
+            tabs = topLevelDestinations.map { destination ->
+                Triple(
+                    destination.route,
+                    stringResource(destination.labelRes),
+                    @Composable { Icon(destination.icon, contentDescription = null) },
+                )
+            },
+            selected = currentRoute,
+            onSelect = { route ->
+                navController.navigate(route) {
+                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            },
+        )
     }
 }

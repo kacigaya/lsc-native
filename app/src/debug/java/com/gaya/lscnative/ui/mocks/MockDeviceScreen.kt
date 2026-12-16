@@ -48,7 +48,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.gaya.lscnative.R
-import com.gaya.lscnative.data.ThemeMode
+import app.kit.theme.Space
+import app.kit.theme.ThemeMode
+import app.kit.ui.SectionTitle
 import com.gaya.lscnative.ui.components.StatusChip
 import com.gaya.lscnative.ui.components.colourPresets
 
@@ -96,12 +98,12 @@ internal fun MockDeviceScreen() {
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(horizontal = Space.ScreenMargin, vertical = Space.S16),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 StatusChip(online = true)
-                Spacer(Modifier.width(16.dp))
+                Spacer(Modifier.width(Space.S16))
                 Text(
                     text = "Last update: 09:41",
                     style = MaterialTheme.typography.bodyMedium,
@@ -115,12 +117,12 @@ internal fun MockDeviceScreen() {
                 subLabel = "Brightness",
                 onCenterClick = { on = !on },
             )
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(text = "Colour", style = MaterialTheme.typography.titleMedium)
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S12)) {
+                SectionTitle(text = "Colour")
                 MockSwatches(selectedHue = hue, onSelect = { hue = it })
             }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = "Device info", style = MaterialTheme.typography.titleMedium)
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S8)) {
+                SectionTitle(text = "Device info")
                 MockInfoStack(
                     entries = listOf(
                         "IP address" to MockCeilingLight.ip,
@@ -141,7 +143,7 @@ internal fun MockSwatches(selectedHue: Int, onSelect: (Int) -> Unit, modifier: M
     val motion = MaterialTheme.motionScheme
     FlowRow(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(Space.S12),
     ) {
         colourPresets.forEach { preset ->
             val selected = preset.hue == selectedHue
@@ -181,11 +183,11 @@ internal fun MockSwatches(selectedHue: Int, onSelect: (Int) -> Unit, modifier: M
 @Preview(name = "Device light", widthDp = 412, heightDp = 892)
 @Composable
 private fun MockDeviceLight() {
-    MockPreviewTheme(mode = ThemeMode.LIGHT) { MockDeviceScreen() }
+    MockPreviewTheme(mode = ThemeMode.Light) { MockDeviceScreen() }
 }
 
 @Preview(name = "Device dark", widthDp = 412, heightDp = 892)
 @Composable
 private fun MockDeviceDark() {
-    MockPreviewTheme(mode = ThemeMode.DARK) { MockDeviceScreen() }
+    MockPreviewTheme(mode = ThemeMode.Dark) { MockDeviceScreen() }
 }

@@ -1,5 +1,6 @@
 package com.gaya.lscnative.data
 
+import app.kit.theme.ThemeMode
 import kotlinx.coroutines.flow.Flow
 
 class SettingsRepositoryImpl(private val settingsStore: SettingsStore) : SettingsRepository {

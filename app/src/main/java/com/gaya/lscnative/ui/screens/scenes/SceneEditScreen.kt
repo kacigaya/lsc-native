@@ -56,6 +56,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.kit.theme.Space
+import app.kit.ui.SectionTitle
 import com.gaya.lscnative.R
 import com.gaya.lscnative.core.model.DpValue
 import com.gaya.lscnative.core.model.StoredDevice
@@ -147,8 +149,8 @@ fun SceneEditScreen(viewModel: SceneEditViewModel, onBack: () -> Unit) {
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(horizontal = Space.ScreenMargin, vertical = Space.S16),
+            verticalArrangement = Arrangement.spacedBy(Space.S16),
         ) {
             OutlinedTextField(
                 value = state.name,
@@ -173,7 +175,7 @@ fun SceneEditScreen(viewModel: SceneEditViewModel, onBack: () -> Unit) {
                 onToggleDay = viewModel::toggleScheduleDay,
                 onPickTime = { showTimePicker = true },
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.S8))
         }
     }
 
@@ -238,12 +240,9 @@ private fun ActionsSection(
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(Space.S8),
     ) {
-        Text(
-            text = stringResource(R.string.scene_actions_title),
-            style = MaterialTheme.typography.titleMedium,
-        )
+        SectionTitle(text = stringResource(R.string.scene_actions_title))
         if (state.actions.isEmpty()) {
             Text(
                 text = stringResource(R.string.scene_no_actions),
@@ -257,13 +256,13 @@ private fun ActionsSection(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 16.dp, end = 8.dp),
+                        .padding(start = Space.S16, end = Space.S8),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .padding(vertical = 12.dp),
+                            .padding(vertical = Space.S12),
                     ) {
                         Text(
                             text = device?.name ?: action.deviceId,
@@ -292,7 +291,7 @@ private fun ActionsSection(
         }
         OutlinedButton(onClick = onAddAction, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Filled.Add, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(Space.S8))
             Text(stringResource(R.string.action_add_action))
         }
     }
@@ -309,8 +308,8 @@ private fun ScheduleSection(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(Space.S16),
+            verticalArrangement = Arrangement.spacedBy(Space.S8),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -347,7 +346,7 @@ private fun ScheduleSection(
                 )
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Space.S8),
                 ) {
                     WeekDay.entries.forEach { day ->
                         FilterChip(
@@ -486,7 +485,7 @@ private fun AddActionDialog(
                                 }
                             }
                         }
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(Space.S8))
                         OutlinedTextField(
                             value = action.manualDpId,
                             onValueChange = onManualDpChange,
@@ -526,7 +525,7 @@ private fun AddActionDialog(
                 onDismissRequest = onCancel,
                 title = { Text(stringResource(R.string.add_action_set_value)) },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.S8)) {
                         Text(
                             text = stringResource(R.string.dp_label, action.dpId),
                             style = MaterialTheme.typography.bodyMedium,

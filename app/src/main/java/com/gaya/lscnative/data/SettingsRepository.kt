@@ -1,8 +1,7 @@
 package com.gaya.lscnative.data
 
+import app.kit.theme.ThemeMode
 import kotlinx.coroutines.flow.Flow
-
-enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 interface SettingsRepository {
     val themeMode: Flow<ThemeMode>

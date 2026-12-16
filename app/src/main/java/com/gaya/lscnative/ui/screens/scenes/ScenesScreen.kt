@@ -19,7 +19,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -40,13 +39,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.kit.theme.Space
+import app.kit.ui.StatusMessage
 import com.gaya.lscnative.R
 import com.gaya.lscnative.core.model.DpValue
 import com.gaya.lscnative.core.model.Scene
 import com.gaya.lscnative.core.model.Schedule
 import com.gaya.lscnative.core.model.WeekDay
 import com.gaya.lscnative.ui.components.CollectSnackbarMessages
-import com.gaya.lscnative.ui.components.EmptyState
 import com.gaya.lscnative.ui.components.KnownDpRanges
 import com.gaya.lscnative.ui.components.formatMinuteOfDay
 import com.gaya.lscnative.ui.components.weekdayShortLabel
@@ -78,27 +78,27 @@ fun ScenesScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         if (state.scenes.isEmpty()) {
-            EmptyState(
+            StatusMessage(
                 title = stringResource(R.string.scenes_empty_title),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
                 body = stringResource(R.string.scenes_empty_body),
-                modifier = Modifier.padding(innerPadding),
-            ) {
-                FilledTonalButton(onClick = onCreateScene) {
-                    Text(stringResource(R.string.scene_create))
-                }
-            }
+                actionLabel = stringResource(R.string.scene_create),
+                onAction = onCreateScene,
+            )
         } else {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
                 contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 8.dp,
+                    start = Space.ScreenMargin,
+                    end = Space.ScreenMargin,
+                    top = Space.S8,
                     bottom = 96.dp,
                 ),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(Space.S12),
             ) {
                 items(state.scenes, key = { scene -> scene.id }) { scene ->
                     SceneCard(
@@ -126,7 +126,7 @@ private fun SceneCard(
         shape = MaterialTheme.shapes.largeIncreased,
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(Space.S16),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -146,7 +146,7 @@ private fun SceneCard(
                     text = actionSummary(scene, deviceNames),
                 )
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(Space.S12))
             FilledIconButton(
                 onClick = onPlay,
                 shapes = IconButtonDefaults.shapes(),
