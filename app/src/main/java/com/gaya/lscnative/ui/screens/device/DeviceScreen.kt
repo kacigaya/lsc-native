@@ -32,7 +32,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -69,6 +68,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.kit.theme.Space
+import app.kit.ui.LoadingPane
+import app.kit.ui.SectionTitle
 import com.gaya.lscnative.R
 import com.gaya.lscnative.core.model.DeviceStatus
 import com.gaya.lscnative.core.model.DpValue
@@ -148,22 +150,20 @@ fun DeviceScreen(viewModel: DeviceViewModel, onBack: () -> Unit) {
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         if (device == null) {
-            Box(
+            LoadingPane(
+                label = stringResource(R.string.device_loading),
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator()
-            }
+            )
         } else {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .padding(horizontal = Space.ScreenMargin, vertical = Space.S16),
+                verticalArrangement = Arrangement.spacedBy(Space.S16),
             ) {
                 StatusRow(status = state.status)
                 BrightnessDialSection(
@@ -178,7 +178,7 @@ fun DeviceScreen(viewModel: DeviceViewModel, onBack: () -> Unit) {
                 )
                 RawDpsSection(device = device, status = state.status)
                 DeviceInfoCard(device = device)
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Space.S8))
             }
         }
     }
@@ -253,7 +253,7 @@ private fun RenameDialog(initialName: String, onConfirm: (String) -> Unit, onDis
 private fun StatusRow(status: DeviceStatus?) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         StatusChip(online = status?.online == true)
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(Space.S16))
         val lastUpdate = if (status == null || status.updatedAtMillis == 0L) {
             stringResource(R.string.device_last_update_none)
         } else {
@@ -340,7 +340,7 @@ private fun RingDial(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
+            .padding(vertical = Space.S8),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(modifier = Modifier.size(212.dp)) {
@@ -412,7 +412,7 @@ private fun ControlsSection(
     }
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(Space.S8),
     ) {
         device.cachedDps.keys.sorted().forEach { dpId ->
             if (dpId in dialDpIds) return@forEach
@@ -468,7 +468,7 @@ private fun BoolDpRow(dpId: Int, checked: Boolean, onCheckedChange: (Boolean) ->
         modifier = Modifier
             .fillMaxWidth()
             .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .padding(horizontal = 8.dp, vertical = 12.dp),
+            .padding(horizontal = Space.S8, vertical = Space.S12),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -482,7 +482,7 @@ private fun BoolDpRow(dpId: Int, checked: Boolean, onCheckedChange: (Boolean) ->
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(Space.S16))
         Switch(checked = checked, onCheckedChange = null)
     }
 }
@@ -567,7 +567,7 @@ private fun ColourDpRow(dpId: Int, value: String, onSend: (String) -> Unit) {
                     .size(24.dp)
                     .background(hueSwatch(hue.roundToInt()), CircleShape),
             )
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(Space.S12))
             Text(
                 text = "${hue.roundToInt()}°",
                 style = MaterialTheme.typography.titleMedium,
@@ -583,7 +583,7 @@ private fun ColourDpRow(dpId: Int, value: String, onSend: (String) -> Unit) {
         val motion = MaterialTheme.motionScheme
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(Space.S12),
         ) {
             colourPresets.forEach { preset ->
                 val selected = hue.roundToInt() == preset.hue
@@ -641,7 +641,7 @@ private fun GenericDpRow(dpId: Int, current: DpValue, onSend: (Int, DpValue) -> 
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(Space.S8),
     ) {
         OutlinedTextField(
             value = text,
@@ -680,8 +680,8 @@ private fun RawDpsSection(device: StoredDevice, status: DeviceStatus?) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = Space.S16),
+            verticalArrangement = Arrangement.spacedBy(Space.S8),
         ) {
             if (dps.isEmpty()) {
                 Text(stringResource(R.string.device_raw_dps_empty))
@@ -727,10 +727,7 @@ private fun DeviceInfoCard(device: StoredDevice) {
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
     ) {
-        Text(
-            text = stringResource(R.string.device_info_title),
-            style = MaterialTheme.typography.titleMedium,
-        )
+        SectionTitle(stringResource(R.string.device_info_title))
         entries.forEachIndexed { index, (label, value) ->
             SegmentedListItem(
                 onClick = {},

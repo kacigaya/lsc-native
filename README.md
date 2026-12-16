@@ -54,16 +54,18 @@ The three permissions are the minimum for local network control:
 - `core/` - pure Kotlin JVM module. ThingClips LAN protocol: framing,
   encryption, data point codec, UDP discovery. No Android dependencies; all
   protocol logic is unit-tested on the JVM.
-- `app/` - Android application. Compose Material 3 UI, DataStore persistence,
+- `app/` - Android application. Compose Material 3 UI on the kit design system, DataStore persistence,
   Keystore secret wrapping, alarm scheduling. Manual dependency injection, no
   DI framework.
 
 ## Building
 
-Requirements: JDK 17+ (built with 21), Android SDK with `platforms;android-36`
-and `build-tools;36.0.0`.
+Requirements: JDK 21, Android SDK with `platforms;android-37.2` and
+`build-tools;36.0.0`, and `ANDROID_HOME` set. The UI uses
+[kit](https://github.com/kacigaya/kit), a Git submodule built from source.
 
 ```
+git clone --recurse-submodules https://github.com/kacigaya/lsc-native.git
 ./gradlew assembleDebug
 ./gradlew :core:test :app:testDebugUnitTest
 ```

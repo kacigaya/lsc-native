@@ -1,5 +1,6 @@
 package com.gaya.lscnative.data
 
+import app.kit.theme.ThemeMode
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -17,7 +18,7 @@ internal val Context.settingsDataStore: DataStore<Preferences> by preferencesDat
 class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     fun themeMode(): Flow<ThemeMode> = dataStore.data.map { prefs ->
-        prefs[THEME_MODE_KEY]?.let(::themeModeFrom) ?: ThemeMode.SYSTEM
+        prefs[THEME_MODE_KEY]?.let(::themeModeFrom) ?: ThemeMode.System
     }
 
     fun dynamicColor(): Flow<Boolean> = dataStore.data.map { prefs -> prefs[DYNAMIC_COLOR_KEY] ?: false }
@@ -34,6 +35,6 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         val THEME_MODE_KEY = stringPreferencesKey("theme_mode")
         val DYNAMIC_COLOR_KEY = booleanPreferencesKey("dynamic_color")
 
-        fun themeModeFrom(raw: String): ThemeMode? = ThemeMode.entries.firstOrNull { mode -> mode.name == raw }
+        fun themeModeFrom(raw: String): ThemeMode? = ThemeMode.entries.firstOrNull { mode -> mode.name.equals(raw, ignoreCase = true) }
     }
 }

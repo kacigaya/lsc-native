@@ -42,7 +42,8 @@ import com.gaya.lscnative.core.model.DpValue
 import com.gaya.lscnative.core.model.Schedule
 import com.gaya.lscnative.core.model.Scene
 import com.gaya.lscnative.core.model.WeekDay
-import com.gaya.lscnative.data.ThemeMode
+import app.kit.theme.Space
+import app.kit.theme.ThemeMode
 import com.gaya.lscnative.ui.components.formatMinuteOfDay
 import com.gaya.lscnative.ui.components.weekdayShortLabel
 
@@ -66,8 +67,8 @@ internal fun MockScenesScreen() {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = Space.ScreenMargin, vertical = Space.S16),
+            verticalArrangement = Arrangement.spacedBy(Space.S12),
         ) {
             items(MockScenes, key = { scene -> scene.id }) { scene ->
                 MockAutomationCard(scene = scene)
@@ -84,7 +85,7 @@ private fun MockAutomationCard(scene: Scene) {
         shape = MaterialTheme.shapes.largeIncreased,
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(Space.S16),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -94,7 +95,7 @@ private fun MockAutomationCard(scene: Scene) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(Space.S4))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Filled.DateRange,
@@ -128,7 +129,7 @@ private fun MockAutomationCard(scene: Scene) {
                     )
                 }
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(Space.S12))
             FilledIconButton(
                 onClick = {},
                 shapes = IconButtonDefaults.shapes(),
@@ -169,11 +170,11 @@ private fun mockActionText(scene: Scene): String {
 @Preview(name = "Scenes light", widthDp = 412, heightDp = 892)
 @Composable
 private fun MockScenesLight() {
-    MockPreviewTheme(mode = ThemeMode.LIGHT) { MockScenesScreen() }
+    MockPreviewTheme(mode = ThemeMode.Light) { MockScenesScreen() }
 }
 
 @Preview(name = "Scenes dark", widthDp = 412, heightDp = 892)
 @Composable
 private fun MockScenesDark() {
-    MockPreviewTheme(mode = ThemeMode.DARK) { MockScenesScreen() }
+    MockPreviewTheme(mode = ThemeMode.Dark) { MockScenesScreen() }
 }

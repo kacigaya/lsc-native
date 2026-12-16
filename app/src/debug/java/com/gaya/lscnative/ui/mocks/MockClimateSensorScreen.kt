@@ -40,7 +40,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.gaya.lscnative.R
-import com.gaya.lscnative.data.ThemeMode
+import app.kit.theme.Space
+import app.kit.theme.ThemeMode
+import app.kit.ui.SectionTitle
 import com.gaya.lscnative.ui.components.StatusChip
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,12 +69,12 @@ internal fun MockClimateSensorScreen() {
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(horizontal = Space.ScreenMargin, vertical = Space.S16),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 StatusChip(online = true)
-                Spacer(Modifier.width(16.dp))
+                Spacer(Modifier.width(Space.S16))
                 Text(
                     text = "Last update: 09:38",
                     style = MaterialTheme.typography.bodyMedium,
@@ -86,16 +88,16 @@ internal fun MockClimateSensorScreen() {
                 subLabel = "Living room",
                 onCenterClick = { celsius = !celsius },
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.S8)) {
                 MockChip(text = "61% humidity")
                 MockChip(text = "84% battery")
             }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = "Last 12 hours", style = MaterialTheme.typography.titleMedium)
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S8)) {
+                SectionTitle(text = "Last 12 hours")
                 MockTemperatureChart()
             }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = "Device info", style = MaterialTheme.typography.titleMedium)
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S8)) {
+                SectionTitle(text = "Device info")
                 MockInfoStack(
                     entries = listOf(
                         "IP address" to MockClimateSensor.ip,
@@ -117,8 +119,8 @@ private fun MockTemperatureChart() {
         shape = MaterialTheme.shapes.largeIncreased,
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(Space.CardPadding),
+            verticalArrangement = Arrangement.spacedBy(Space.S8),
         ) {
             Text(text = "Temperature", style = MaterialTheme.typography.titleSmall)
             Canvas(modifier = Modifier.fillMaxWidth().height(76.dp)) {
@@ -190,11 +192,11 @@ private fun MockTemperatureChart() {
 @Preview(name = "Sensor light", widthDp = 412, heightDp = 892)
 @Composable
 private fun MockSensorLight() {
-    MockPreviewTheme(mode = ThemeMode.LIGHT) { MockClimateSensorScreen() }
+    MockPreviewTheme(mode = ThemeMode.Light) { MockClimateSensorScreen() }
 }
 
 @Preview(name = "Sensor dark", widthDp = 412, heightDp = 892)
 @Composable
 private fun MockSensorDark() {
-    MockPreviewTheme(mode = ThemeMode.DARK) { MockClimateSensorScreen() }
+    MockPreviewTheme(mode = ThemeMode.Dark) { MockClimateSensorScreen() }
 }

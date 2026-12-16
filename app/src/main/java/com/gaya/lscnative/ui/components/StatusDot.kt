@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.kit.theme.Space
 import com.gaya.lscnative.R
 
 private val OnlineGreen = Color(0xFF43A047)
@@ -43,11 +44,11 @@ fun StatusChip(online: Boolean, modifier: Modifier = Modifier) {
         },
     ) {
         Row(
-            modifier = Modifier.padding(start = 12.dp, top = 8.dp, end = 16.dp, bottom = 8.dp),
+            modifier = Modifier.padding(start = Space.S12, top = Space.S8, end = Space.S16, bottom = Space.S8),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             StatusDot(online = online)
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(Space.S8))
             Text(
                 text = stringResource(if (online) R.string.device_online else R.string.device_offline),
                 style = MaterialTheme.typography.labelLarge,

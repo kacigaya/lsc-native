@@ -52,7 +52,9 @@ import com.gaya.lscnative.core.model.DeviceCategory
 import com.gaya.lscnative.core.model.DeviceStatus
 import com.gaya.lscnative.core.model.DpValue
 import com.gaya.lscnative.core.model.StoredDevice
-import com.gaya.lscnative.data.ThemeMode
+import app.kit.theme.Space
+import app.kit.theme.ThemeMode
+import app.kit.ui.SectionTitle
 import com.gaya.lscnative.ui.components.CategoryAvatar
 import com.gaya.lscnative.ui.components.KnownDpRanges
 
@@ -90,8 +92,8 @@ internal fun MockHomeScreen() {
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = Space.ScreenMargin, vertical = Space.S16),
+            verticalArrangement = Arrangement.spacedBy(Space.S12),
         ) {
             LinearWavyProgressIndicator(
                 progress = { 0.45f },
@@ -108,7 +110,7 @@ internal fun MockHomeScreen() {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.S8)) {
                 MockChip(text = "22.5° inside")
                 MockChip(text = "61% humidity")
             }
@@ -149,7 +151,7 @@ private fun MockSceneBanner(onStop: () -> Unit) {
                     tint = Color.White,
                 )
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(Space.S12))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Movie night",
@@ -184,12 +186,12 @@ private fun MockCameraTile() {
         Surface(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(12.dp),
+                .padding(Space.S12),
             shape = RoundedCornerShape(12.dp),
             color = Color.Black.copy(alpha = 0.55f),
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = Space.S4),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
@@ -229,10 +231,7 @@ private fun MockCameraTile() {
 private fun MockRoomsSection() {
     MockRooms.forEach { room ->
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(
-                text = room.name,
-                style = MaterialTheme.typography.titleMediumEmphasized,
-            )
+            SectionTitle(text = room.name)
             room.devices.chunked(2).forEach { rowDevices ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     rowDevices.forEach { device ->
@@ -342,11 +341,11 @@ private fun MockMiniRail(fraction: Float, active: Boolean) {
 @Preview(name = "Home light", widthDp = 412, heightDp = 892)
 @Composable
 private fun MockHomeLight() {
-    MockPreviewTheme(mode = ThemeMode.LIGHT) { MockHomeScreen() }
+    MockPreviewTheme(mode = ThemeMode.Light) { MockHomeScreen() }
 }
 
 @Preview(name = "Home dark", widthDp = 412, heightDp = 892)
 @Composable
 private fun MockHomeDark() {
-    MockPreviewTheme(mode = ThemeMode.DARK) { MockHomeScreen() }
+    MockPreviewTheme(mode = ThemeMode.Dark) { MockHomeScreen() }
 }

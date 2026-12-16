@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -55,6 +54,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.kit.theme.Space
+import app.kit.ui.StatusMessage
 import com.gaya.lscnative.R
 import com.gaya.lscnative.core.model.DeviceCategory
 import com.gaya.lscnative.core.model.DeviceStatus
@@ -62,7 +63,6 @@ import com.gaya.lscnative.core.model.DpValue
 import com.gaya.lscnative.core.model.StoredDevice
 import com.gaya.lscnative.ui.components.CategoryAvatar
 import com.gaya.lscnative.ui.components.CollectSnackbarMessages
-import com.gaya.lscnative.ui.components.EmptyState
 import com.gaya.lscnative.ui.components.KnownDpRanges
 import java.time.LocalTime
 import kotlin.math.roundToInt
@@ -114,8 +114,8 @@ fun HomeScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                    .padding(start = Space.ScreenMargin, end = Space.ScreenMargin, top = Space.S8, bottom = Space.S12),
+                verticalArrangement = Arrangement.spacedBy(Space.S2),
             ) {
                 Text(
                     text = greetingText(),
@@ -140,22 +140,20 @@ fun HomeScreen(
                 LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
             if (state.devices.isEmpty()) {
-                EmptyState(
+                StatusMessage(
                     title = stringResource(R.string.home_empty_title),
-                    body = stringResource(R.string.home_empty_body),
                     modifier = Modifier.weight(1f),
-                ) {
-                    Button(onClick = onAddDevice) {
-                        Text(stringResource(R.string.action_add_first_device))
-                    }
-                }
+                    body = stringResource(R.string.home_empty_body),
+                    actionLabel = stringResource(R.string.action_add_first_device),
+                    onAction = onAddDevice,
+                )
             } else {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(2),
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(start = Space.ScreenMargin, end = Space.ScreenMargin, bottom = 96.dp),
+                    verticalArrangement = Arrangement.spacedBy(Space.S12),
+                    horizontalArrangement = Arrangement.spacedBy(Space.S12),
                 ) {
                     items(state.devices, key = { device -> device.id }) { device ->
                         DeviceTile(
