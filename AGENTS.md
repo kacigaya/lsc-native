@@ -11,6 +11,8 @@ the user enters credentials and presses sign-in (v0.3.0, user-approved).
 - Java: OpenJDK 21 (`/usr/bin/java`). Gradle JVM toolchain 21; app targets JVM 17.
 - Gradle: use the committed wrapper only (`./gradlew`, 9.9.3, the same as kit). AGP 9.5.3 requires Gradle 9.6+; the system Gradle at `~/gradle/latest` (8.13) is too old for this project.
 - AGP 9.5.3 with built-in Kotlin (`org.jetbrains.kotlin.android` removed); Kotlin 2.5.0 through the compose, serialization, and jvm plugins (kit exposes Kotlin stdlib 2.5.0, so the app compiler must be 2.5+); compileSdk android-37.2 (`release(37) { minorApiLevel = 2 }`, required by kit), targetSdk 36; Compose BOM 2026.12.00 (material3 1.5.0, no explicit pin).
+- Navigation: Navigation 3 (`navigation3` 1.2.2, the same as kit) with `lifecycle-viewmodel-navigation3` for per-entry ViewModels, `adaptive-navigation3` list-detail scenes and `material3-adaptive-navigation-suite` (both versions from the Compose BOM). Routes are `@Serializable` `NavKey`s in `ui/navigation/LscNavHost.kt`.
+- Icons: vector drawables in `app/src/main/res/drawable/ic_*.xml`, converted from the Material Symbols paths embedded in `docs/design/mocks.html` (viewport 960, `translateY` 960, white fill). There is no icon library dependency.
 - Android SDK: `~/android-sdk` with `platforms;android-36`, `platforms;android-37.0`, `platforms;android-37.2`, `build-tools;35.0.0`, `build-tools;36.0.0`, `platform-tools`.
 - `LD_LIBRARY_PATH` on this host carries an incompatible `libstdc++`. Prefix every Gradle, aapt2, and SDK tool invocation with `env -u LD_LIBRARY_PATH`. Without it, `aapt2` crashes with `GLIBCXX_3.4.29 not found`.
 - Build: `env -u LD_LIBRARY_PATH ANDROID_HOME=$HOME/android-sdk ./gradlew assembleDebug`

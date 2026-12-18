@@ -31,6 +31,8 @@ interface DeviceRepository {
 
     suspend fun renameDevice(deviceId: String, name: String)
 
+    suspend fun replaceLocalKey(deviceId: String, localKey: String): Result<Unit>
+
     suspend fun setCategory(deviceId: String, category: com.gaya.lscnative.core.model.DeviceCategory)
 
     suspend fun setDp(deviceId: String, dpId: Int, value: DpValue): Result<Unit>

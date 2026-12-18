@@ -1,34 +1,36 @@
 package com.gaya.lscnative.ui.navigation
 
-import android.net.Uri
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
+import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
+import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.NavHostController
-import androidx.navigation.NavType
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import app.kit.theme.KitTheme
+import app.kit.ui.StatusMessage
 import com.gaya.lscnative.R
 import com.gaya.lscnative.core.export.VendorAccountExporter
 import com.gaya.lscnative.data.DeviceRepository
@@ -47,44 +49,45 @@ import com.gaya.lscnative.ui.screens.scenes.ScenesScreen
 import com.gaya.lscnative.ui.screens.scenes.ScenesViewModel
 import com.gaya.lscnative.ui.screens.settings.SettingsScreen
 import com.gaya.lscnative.ui.screens.settings.SettingsViewModel
-import app.kit.theme.KitTheme
-import app.kit.theme.Space
-import app.kit.ui.FloatingNavBar
 import com.gaya.lscnative.ui.theme.LscBrand
+import kotlinx.serialization.Serializable
 
-object Routes {
-    const val Home = "home"
-    const val DevicePattern = "device/{deviceId}"
-    const val AddDevice = "add"
-    const val Scenes = "scenes"
-    const val SceneEditPattern = "scene-edit/{sceneId}"
-    const val NewSceneId = "new"
-    const val Settings = "settings"
+@Serializable
+data object DevicesRoute : NavKey
 
-    fun device(deviceId: String): String = "device/${Uri.encode(deviceId)}"
+@Serializable
+data class DeviceRoute(val deviceId: String) : NavKey
 
-    fun sceneEdit(sceneId: String): String = "scene-edit/${Uri.encode(sceneId)}"
+@Serializable
+data object AddDeviceRoute : NavKey
+
+@Serializable
+data object ScenesRoute : NavKey
+
+@Serializable
+data class SceneEditRoute(val sceneId: String?) : NavKey
+
+@Serializable
+data object SettingsRoute : NavKey
+
+private enum class Tab(
+    val route: NavKey,
+    @StringRes val label: Int,
+    @DrawableRes val icon: Int,
+    @DrawableRes val selectedIcon: Int,
+) {
+    Devices(DevicesRoute, R.string.nav_devices, R.drawable.ic_lightbulb, R.drawable.ic_lightbulb_filled),
+    Scenes(ScenesRoute, R.string.nav_scenes, R.drawable.ic_play_circle, R.drawable.ic_play_circle_filled),
+    Settings(SettingsRoute, R.string.nav_settings, R.drawable.ic_settings, R.drawable.ic_settings_filled),
 }
 
-private data class TopLevelDestination(
-    val route: String,
-    @StringRes val labelRes: Int,
-    val icon: ImageVector,
-)
-
-private val topLevelDestinations = listOf(
-    TopLevelDestination(Routes.Home, R.string.nav_devices, Icons.Filled.Home),
-    TopLevelDestination(Routes.Scenes, R.string.nav_scenes, Icons.Filled.PlayArrow),
-    TopLevelDestination(Routes.Settings, R.string.nav_settings, Icons.Filled.Settings),
-)
-
-private val topLevelRoutes = topLevelDestinations.map { destination -> destination.route }.toSet()
+private const val DEVICES_PANES = "devices"
+private const val SCENES_PANES = "scenes"
 
 @Composable
 fun LscNavHost() {
     val appGraph = AppGraph.get(LocalContext.current)
     LscNavHost(
-        navController = rememberNavController(),
         deviceRepository = appGraph.deviceRepository,
         sceneRepository = appGraph.sceneRepository,
         settingsRepository = appGraph.settingsRepository,
@@ -92,149 +95,143 @@ fun LscNavHost() {
     )
 }
 
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun LscNavHost(
-    navController: NavHostController,
     deviceRepository: DeviceRepository,
     sceneRepository: SceneRepository,
     settingsRepository: SettingsRepository,
     accountExporter: VendorAccountExporter,
 ) {
-    val themeViewModel: SettingsViewModel = viewModel(
-        initializer = { SettingsViewModel(settingsRepository) },
-    )
+    val themeViewModel: SettingsViewModel = viewModel(initializer = { SettingsViewModel(settingsRepository) })
     val themeMode by themeViewModel.themeMode.collectAsStateWithLifecycle()
     val dynamicColor by themeViewModel.dynamicColor.collectAsStateWithLifecycle()
-    val backStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = backStackEntry?.destination?.route
+    val backStack = rememberNavBackStack(DevicesRoute)
+    val adaptiveInfo = currentWindowAdaptiveInfoV2()
+    val directive = calculatePaneScaffoldDirective(adaptiveInfo)
+    val twoPane = directive.maxHorizontalPartitions > 1
+    val listDetail = rememberListDetailSceneStrategy<NavKey>(directive = directive)
+    val currentTab = Tab.entries.lastOrNull { tab -> tab.route in backStack } ?: Tab.Devices
+    val suiteType = NavigationSuiteScaffoldDefaults.navigationSuiteType(adaptiveInfo)
+    val onBar = suiteType == NavigationSuiteType.ShortNavigationBarCompact ||
+        suiteType == NavigationSuiteType.ShortNavigationBarMedium
+    val atTopLevel = Tab.entries.any { tab -> tab.route == backStack.last() }
 
-    KitTheme(
-        brand = LscBrand,
-        themeMode = themeMode,
-        dynamicColor = dynamicColor,
-    ) {
-        Scaffold(
-            bottomBar = {
-                if (currentRoute in topLevelRoutes) {
-                    LscBottomNavigation(
-                        currentRoute = currentRoute,
-                        navController = navController,
+    KitTheme(brand = LscBrand, themeMode = themeMode, dynamicColor = dynamicColor) {
+        NavigationSuiteScaffold(
+            navigationItems = {
+                Tab.entries.forEach { tab ->
+                    val selected = tab == currentTab
+                    NavigationSuiteItem(
+                        selected = selected,
+                        onClick = { backStack.selectTab(tab) },
+                        icon = {
+                            Icon(painterResource(if (selected) tab.selectedIcon else tab.icon), contentDescription = null)
+                        },
+                        label = { Text(stringResource(tab.label)) },
+                        navigationSuiteType = suiteType,
                     )
                 }
             },
-        ) { innerPadding ->
-            NavHost(
-                navController = navController,
-                startDestination = Routes.Home,
-                modifier = Modifier.padding(innerPadding),
-            ) {
-                composable(Routes.Home) {
-                    val homeViewModel: HomeViewModel = viewModel(
-                        initializer = { HomeViewModel(deviceRepository) },
-                    )
-                    HomeScreen(
-                        viewModel = homeViewModel,
-                        onAddDevice = {
-                            navController.navigate(Routes.AddDevice) { launchSingleTop = true }
-                        },
-                        onDeviceClick = { deviceId ->
-                            navController.navigate(Routes.device(deviceId))
-                        },
-                    )
-                }
-                composable(
-                    route = Routes.DevicePattern,
-                    arguments = listOf(navArgument("deviceId") { type = NavType.StringType }),
-                ) { entry ->
-                    val deviceId = entry.arguments?.getString("deviceId").orEmpty()
-                    val deviceViewModel: DeviceViewModel = viewModel(
-                        initializer = { DeviceViewModel(deviceId, deviceRepository) },
-                    )
-                    DeviceScreen(
-                        viewModel = deviceViewModel,
-                        onBack = { navController.popBackStack() },
-                    )
-                }
-                composable(Routes.AddDevice) {
-                    val addDeviceViewModel: AddDeviceViewModel = viewModel(
-                        initializer = { AddDeviceViewModel(deviceRepository, accountExporter) },
-                    )
-                    AddDeviceScreen(
-                        viewModel = addDeviceViewModel,
-                        onBack = { navController.popBackStack() },
-                    )
-                }
-                composable(Routes.Scenes) {
-                    val scenesViewModel: ScenesViewModel = viewModel(
-                        initializer = { ScenesViewModel(sceneRepository, deviceRepository) },
-                    )
-                    ScenesScreen(
-                        viewModel = scenesViewModel,
-                        onCreateScene = {
-                            navController.navigate(Routes.sceneEdit(Routes.NewSceneId)) {
-                                launchSingleTop = true
-                            }
-                        },
-                        onEditScene = { sceneId ->
-                            navController.navigate(Routes.sceneEdit(sceneId))
-                        },
-                    )
-                }
-                composable(
-                    route = Routes.SceneEditPattern,
-                    arguments = listOf(navArgument("sceneId") { type = NavType.StringType }),
-                ) { entry ->
-                    val sceneIdArg = entry.arguments?.getString("sceneId").orEmpty()
-                    val sceneId = if (sceneIdArg == Routes.NewSceneId) null else sceneIdArg
-                    val sceneEditViewModel: SceneEditViewModel = viewModel(
-                        initializer = {
-                            SceneEditViewModel(sceneRepository, deviceRepository, sceneId)
-                        },
-                    )
-                    SceneEditScreen(
-                        viewModel = sceneEditViewModel,
-                        onBack = { navController.popBackStack() },
-                    )
-                }
-                composable(Routes.Settings) {
-                    val settingsViewModel: SettingsViewModel = viewModel(
-                        initializer = { SettingsViewModel(settingsRepository) },
-                    )
-                    SettingsScreen(viewModel = settingsViewModel)
-                }
-            }
+            navigationSuiteType = if (onBar && !atTopLevel) NavigationSuiteType.None else suiteType,
+        ) {
+            NavDisplay(
+                backStack = backStack,
+                modifier = Modifier.fillMaxSize(),
+                entryDecorators = listOf(
+                    rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
+                    rememberViewModelStoreNavEntryDecorator<NavKey>(),
+                ),
+                sceneStrategies = listOf(listDetail),
+                entryProvider = entryProvider {
+                    entry<DevicesRoute>(
+                        metadata = ListDetailSceneStrategy.listPane(
+                            sceneKey = DEVICES_PANES,
+                            detailPlaceholder = {
+                                StatusMessage(
+                                    title = stringResource(R.string.devices_pick),
+                                    modifier = Modifier.fillMaxSize(),
+                                    icon = painterResource(R.drawable.ic_lightbulb),
+                                )
+                            },
+                        ),
+                    ) {
+                        val homeViewModel: HomeViewModel = viewModel(initializer = { HomeViewModel(deviceRepository) })
+                        HomeScreen(
+                            viewModel = homeViewModel,
+                            selectedDeviceId = (backStack.last() as? DeviceRoute)?.deviceId.takeIf { twoPane },
+                            onAddDevice = { backStack.push(AddDeviceRoute) },
+                            onDeviceClick = { deviceId -> backStack.showDetail<DeviceRoute>(DeviceRoute(deviceId)) },
+                        )
+                    }
+                    entry<DeviceRoute>(metadata = ListDetailSceneStrategy.detailPane(DEVICES_PANES)) { route ->
+                        val deviceViewModel: DeviceViewModel = viewModel(
+                            initializer = { DeviceViewModel(route.deviceId, deviceRepository) },
+                        )
+                        DeviceScreen(
+                            viewModel = deviceViewModel,
+                            showBack = !twoPane,
+                            onBack = { backStack.remove(route) },
+                        )
+                    }
+                    entry<AddDeviceRoute> {
+                        val addDeviceViewModel: AddDeviceViewModel = viewModel(
+                            initializer = { AddDeviceViewModel(deviceRepository, accountExporter) },
+                        )
+                        AddDeviceScreen(viewModel = addDeviceViewModel, onBack = { backStack.remove(AddDeviceRoute) })
+                    }
+                    entry<ScenesRoute>(
+                        metadata = ListDetailSceneStrategy.listPane(
+                            sceneKey = SCENES_PANES,
+                            detailPlaceholder = {
+                                StatusMessage(
+                                    title = stringResource(R.string.scenes_pick),
+                                    modifier = Modifier.fillMaxSize(),
+                                    icon = painterResource(R.drawable.ic_play_circle),
+                                )
+                            },
+                        ),
+                    ) {
+                        val scenesViewModel: ScenesViewModel = viewModel(
+                            initializer = { ScenesViewModel(sceneRepository) },
+                        )
+                        ScenesScreen(
+                            viewModel = scenesViewModel,
+                            onCreateScene = { backStack.showDetail<SceneEditRoute>(SceneEditRoute(null)) },
+                            onEditScene = { sceneId -> backStack.showDetail<SceneEditRoute>(SceneEditRoute(sceneId)) },
+                        )
+                    }
+                    entry<SceneEditRoute>(metadata = ListDetailSceneStrategy.detailPane(SCENES_PANES)) { route ->
+                        val sceneEditViewModel: SceneEditViewModel = viewModel(
+                            initializer = { SceneEditViewModel(sceneRepository, deviceRepository, route.sceneId) },
+                        )
+                        SceneEditScreen(
+                            viewModel = sceneEditViewModel,
+                            showBack = !twoPane,
+                            onBack = { backStack.remove(route) },
+                        )
+                    }
+                    entry<SettingsRoute> {
+                        SettingsScreen(viewModel = themeViewModel)
+                    }
+                },
+            )
         }
     }
 }
 
-@Composable
-private fun LscBottomNavigation(
-    currentRoute: String?,
-    navController: NavHostController,
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(bottom = Space.S16),
-        contentAlignment = Alignment.Center,
-    ) {
-        FloatingNavBar(
-            tabs = topLevelDestinations.map { destination ->
-                Triple(
-                    destination.route,
-                    stringResource(destination.labelRes),
-                    @Composable { Icon(destination.icon, contentDescription = null) },
-                )
-            },
-            selected = currentRoute,
-            onSelect = { route ->
-                navController.navigate(route) {
-                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                    launchSingleTop = true
-                    restoreState = true
-                }
-            },
-        )
-    }
+private fun NavBackStack<NavKey>.selectTab(tab: Tab) {
+    clear()
+    add(DevicesRoute)
+    if (tab.route != DevicesRoute) add(tab.route)
+}
+
+private fun NavBackStack<NavKey>.push(route: NavKey) {
+    if (lastOrNull() != route) add(route)
+}
+
+private inline fun <reified T : NavKey> NavBackStack<NavKey>.showDetail(route: T) {
+    if (lastOrNull() == route) return
+    if (lastOrNull() is T) removeAt(lastIndex)
+    add(route)
 }

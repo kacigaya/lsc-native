@@ -161,6 +161,29 @@ class DeviceRepositoryImpl(
         }
     }
 
+    override suspend fun replaceLocalKey(deviceId: String, localKey: String): Result<Unit> = try {
+        val device = devices.first().firstOrNull { it.id == deviceId }
+            ?: throw IllegalStateException("device not stored: $deviceId")
+        val probe = DiscoveredDevice(
+            ip = device.ip,
+            gwId = device.id,
+            productId = device.productId,
+            mac = device.mac,
+            version = device.protocolVersion.wireTag,
+        )
+        testConnection(probe, localKey).getOrThrow()
+        val sealed = keyVault.seal(localKey)
+        deviceStore.mutateDevices { stored ->
+            stored.map { candidate -> if (candidate.id == deviceId) candidate.copy(localKeyEncrypted = sealed) else candidate }
+        }
+        sessionManager.reconnect(deviceId)
+        Result.success(Unit)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (throwable: Throwable) {
+        Result.failure(throwable)
+    }
+
     override suspend fun setCategory(deviceId: String, category: DeviceCategory) {
         deviceStore.mutateDevices { stored ->
             stored.map { device -> if (device.id == deviceId) device.copy(category = category) else device }

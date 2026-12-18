@@ -83,6 +83,9 @@ class DeviceViewModelTest {
 
         override suspend fun renameDevice(deviceId: String, name: String) {}
 
+        override suspend fun replaceLocalKey(deviceId: String, localKey: String): Result<Unit> =
+            Result.failure(UnsupportedOperationException())
+
         override suspend fun setCategory(deviceId: String, category: DeviceCategory) {}
 
         override suspend fun setDp(deviceId: String, dpId: Int, value: DpValue): Result<Unit> {
