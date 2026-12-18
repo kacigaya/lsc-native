@@ -11,6 +11,7 @@ import com.gaya.lscnative.core.model.StoredDevice
 import com.gaya.lscnative.core.model.WeekDay
 import com.gaya.lscnative.data.DeviceRepository
 import com.gaya.lscnative.data.SceneRepository
+import com.gaya.lscnative.ui.components.KnownDpRanges
 import com.gaya.lscnative.ui.components.SnackbarMessage
 import java.util.UUID
 import kotlinx.coroutines.channels.Channel
@@ -157,10 +158,15 @@ class SceneEditViewModel(
         addActionState.value = state.copy(
             dpId = dpId,
             boolValue = (cached as? DpValue.Bool)?.value ?: true,
-            intValue = (cached as? DpValue.Integer)?.value?.toString() ?: "",
+            intValue = (cached as? DpValue.Integer)?.value?.let { value -> clampToSlider(dpId, value) }?.toString() ?: "",
             decimalValue = (cached as? DpValue.Decimal)?.value?.toString() ?: "",
             textValue = (cached as? DpValue.Text)?.value ?: "",
         )
+    }
+
+    private fun clampToSlider(dpId: Int, value: Long): Long {
+        val range = KnownDpRanges.sliderRange(dpId) ?: return value
+        return value.coerceIn(range.start.toLong(), range.endInclusive.toLong())
     }
 
     fun setManualDpId(value: String) {

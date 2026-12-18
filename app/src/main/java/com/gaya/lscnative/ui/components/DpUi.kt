@@ -26,3 +26,23 @@ fun formatMinuteOfDay(minuteOfDay: Int): String = String.format(
     minuteOfDay / 60,
     minuteOfDay % 60,
 )
+
+@Composable
+fun dpName(dpId: Int, value: DpValue): String = when {
+    dpId == WORK_MODE_DP_ID && value is DpValue.Text -> stringResource(R.string.dp_mode_label)
+    dpId in KnownDpRanges.brightnessDpIds -> stringResource(R.string.dp_brightness_label)
+    dpId in KnownDpRanges.colourTemperatureDpIds -> stringResource(R.string.dp_colour_temperature_label)
+    dpId == COLOUR_DP_ID || (value is DpValue.Text && looksLikeTuyaColourHex(value.value)) -> stringResource(R.string.dp_colour_label)
+    value is DpValue.Bool -> stringResource(R.string.dp_type_bool)
+    else -> stringResource(R.string.dp_label, dpId)
+}
+
+@Composable
+fun dpValueLabel(dpId: Int, value: DpValue): String = when {
+    value is DpValue.Bool -> stringResource(if (value.value) R.string.power_on else R.string.power_off)
+    value is DpValue.Integer && dpId in KnownDpRanges.brightnessDpIds ->
+        stringResource(R.string.percent_format, brightnessPercent(value.value))
+    value is DpValue.Integer && dpId in KnownDpRanges.colourTemperatureDpIds ->
+        stringResource(R.string.percent_format, colourTemperaturePercent(value.value))
+    else -> value.render()
+}

@@ -40,6 +40,7 @@ data class AddDeviceUiState(
     val accountEmail: String = "",
     val accountPassword: String = "",
     val accountImporting: Boolean = false,
+    val accountError: String? = null,
 )
 
 class AddDeviceViewModel(
@@ -52,6 +53,8 @@ class AddDeviceViewModel(
     val uiMessages: Flow<SnackbarMessage> = messages.receiveAsFlow()
     private val close = Channel<Unit>(Channel.BUFFERED)
     val closeEvents: Flow<Unit> = close.receiveAsFlow()
+    private val accountImported = Channel<Unit>(Channel.BUFFERED)
+    val accountImportedEvents: Flow<Unit> = accountImported.receiveAsFlow()
     private var scanJob: Job? = null
 
     val state: StateFlow<AddDeviceUiState> = combine(
@@ -108,11 +111,11 @@ class AddDeviceViewModel(
     }
 
     fun setAccountEmail(value: String) {
-        uiState.update { it.copy(accountEmail = value) }
+        uiState.update { it.copy(accountEmail = value, accountError = null) }
     }
 
     fun setAccountPassword(value: String) {
-        uiState.update { it.copy(accountPassword = value) }
+        uiState.update { it.copy(accountPassword = value, accountError = null) }
     }
 
     fun importFromAccount() {
@@ -121,19 +124,20 @@ class AddDeviceViewModel(
         if (email.isEmpty() || current.accountPassword.isEmpty()) return
         if (current.accountImporting) return
         viewModelScope.launch {
-            uiState.update { it.copy(accountImporting = true, accountPassword = "") }
+            uiState.update { it.copy(accountImporting = true, accountPassword = "", accountError = null) }
             val exported = accountExporter.exportDevices(email, current.accountPassword).getOrElse { error ->
-                uiState.update { it.copy(accountImporting = false) }
+                uiState.update { it.copy(accountImporting = false, accountError = error.message.orEmpty()) }
                 messages.send(SnackbarMessage(R.string.import_account_failed, listOf(error.message ?: "")))
                 return@launch
             }
             deviceRepository.importDevices(exported).fold(
                 onSuccess = { added ->
                     uiState.update { it.copy(accountImporting = false) }
-                    messages.send(SnackbarMessage(R.string.import_result, listOf(added, exported.size - added)))
+                    accountImported.send(Unit)
+                    messages.send(SnackbarMessage(R.plurals.import_result, listOf(added, exported.size - added), added))
                 },
                 onFailure = { error ->
-                    uiState.update { it.copy(accountImporting = false) }
+                    uiState.update { it.copy(accountImporting = false, accountError = error.message.orEmpty()) }
                     messages.send(SnackbarMessage(R.string.import_failed, listOf(error.message ?: "")))
                 },
             )
@@ -184,7 +188,7 @@ class AddDeviceViewModel(
             deviceRepository.importDevices(parsed).fold(
                 onSuccess = { added ->
                     messages.send(
-                        SnackbarMessage(R.string.import_result, listOf(added, parsed.size - added)),
+                        SnackbarMessage(R.plurals.import_result, listOf(added, parsed.size - added), added),
                     )
                 },
                 onFailure = { error ->

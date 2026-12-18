@@ -66,7 +66,7 @@ class AddDeviceViewModelImportTest {
 
         assertEquals(listOf("dev1", "dev2"), repository.imported.single().map { it.id })
         val message = viewModel.uiMessages.first()
-        assertEquals(R.string.import_result, message.resId)
+        assertEquals(R.plurals.import_result, message.resId)
         assertEquals(listOf(1, 1), message.args)
     }
 
@@ -116,7 +116,7 @@ class AddDeviceViewModelImportTest {
         assertEquals("s3cret", exporter.password)
         assertEquals(1, repository.imported.size)
         val message = viewModel.uiMessages.first()
-        assertEquals(R.string.import_result, message.resId)
+        assertEquals(R.plurals.import_result, message.resId)
         assertEquals(listOf(1, 1), message.args)
     }
 
@@ -217,6 +217,9 @@ class AddDeviceViewModelImportTest {
         override suspend fun removeDevice(deviceId: String) {}
 
         override suspend fun renameDevice(deviceId: String, name: String) {}
+
+        override suspend fun replaceLocalKey(deviceId: String, localKey: String): Result<Unit> =
+            Result.failure(UnsupportedOperationException())
 
         override suspend fun setCategory(deviceId: String, category: DeviceCategory) {}
 

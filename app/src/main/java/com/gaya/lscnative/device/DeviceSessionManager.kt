@@ -59,6 +59,10 @@ class DeviceSessionManager(
         return outcome
     }
 
+    fun reconnect(deviceId: String) {
+        sessions[deviceId]?.connection?.let { connection -> runCatching { connection.close() } }
+    }
+
     fun invalidate(deviceId: String) {
         sessions.remove(deviceId)?.shutdown()
     }

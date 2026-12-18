@@ -21,17 +21,20 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class HomeUiState(
     val devices: List<StoredDevice> = emptyList(),
     val statuses: Map<String, DeviceStatus> = emptyMap(),
     val scanning: Boolean = false,
+    val pendingPower: Map<String, Boolean> = emptyMap(),
 )
 
 class HomeViewModel(private val deviceRepository: DeviceRepository) : ViewModel() {
 
     private val scanning = MutableStateFlow(false)
+    private val pendingPower = MutableStateFlow<Map<String, Boolean>>(emptyMap())
     private val messages = Channel<SnackbarMessage>(Channel.BUFFERED)
     val uiMessages: Flow<SnackbarMessage> = messages.receiveAsFlow()
 
@@ -43,11 +46,13 @@ class HomeViewModel(private val deviceRepository: DeviceRepository) : ViewModel(
             .distinctUntilChanged()
             .flatMapLatest { deviceIds -> statusesFor(deviceIds) },
         scanning,
-    ) { devices, statuses, isScanning ->
+        pendingPower,
+    ) { devices, statuses, isScanning, pending ->
         HomeUiState(
             devices = devices.sortedBy { device -> device.name.lowercase() },
             statuses = statuses,
             scanning = isScanning,
+            pendingPower = pending,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
@@ -58,15 +63,13 @@ class HomeViewModel(private val deviceRepository: DeviceRepository) : ViewModel(
     }
 
     fun togglePower(deviceId: String, dpId: Int, on: Boolean) {
+        pendingPower.update { pending -> pending + (deviceId to on) }
         viewModelScope.launch {
-            deviceRepository.setDp(deviceId, dpId, DpValue.Bool(on)).fold(
-                onSuccess = { messages.send(SnackbarMessage(R.string.command_sent)) },
-                onFailure = { error ->
-                    messages.send(
-                        SnackbarMessage(R.string.command_failed, listOf(error.message ?: "")),
-                    )
-                },
-            )
+            val result = deviceRepository.setDp(deviceId, dpId, DpValue.Bool(on))
+            pendingPower.update { pending -> if (pending[deviceId] == on) pending - deviceId else pending }
+            result.onFailure { error ->
+                messages.send(SnackbarMessage(R.string.command_failed, listOf(error.message ?: "")))
+            }
         }
     }
 

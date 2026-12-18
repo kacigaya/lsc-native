@@ -71,6 +71,19 @@ class DeviceViewModel(
         }
     }
 
+    fun replaceLocalKey(localKey: String) {
+        val key = localKey.trim()
+        if (key.isEmpty()) return
+        viewModelScope.launch {
+            deviceRepository.replaceLocalKey(deviceId, key).fold(
+                onSuccess = { messages.send(SnackbarMessage(R.string.key_replaced)) },
+                onFailure = { error ->
+                    messages.send(SnackbarMessage(R.string.key_replace_failed, listOf(error.message ?: "")))
+                },
+            )
+        }
+    }
+
     fun delete() {
         viewModelScope.launch {
             deviceRepository.removeDevice(deviceId)

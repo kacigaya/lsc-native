@@ -46,7 +46,8 @@ The three permissions are the minimum for local network control:
   colour temperature, colour
 - Scenes: one-tap group control
 - Schedules: run a scene on chosen weekdays at a set time
-- Material You: dynamic color on Android 12+, dark mode, system theme
+- Material 3 Expressive UI: dynamic color on Android 12+, dark mode, system
+  theme; list and detail side by side on tablets and unfolded foldables
 - Fully offline: works without internet access
 
 ## Architecture
@@ -54,9 +55,11 @@ The three permissions are the minimum for local network control:
 - `core/` - pure Kotlin JVM module. ThingClips LAN protocol: framing,
   encryption, data point codec, UDP discovery. No Android dependencies; all
   protocol logic is unit-tested on the JVM.
-- `app/` - Android application. Compose Material 3 UI on the kit design system, DataStore persistence,
+- `app/` - Android application. Compose Material 3 UI on the kit design system,
+  Navigation 3 with an adaptive list-detail layout, DataStore persistence,
   Keystore secret wrapping, alarm scheduling. Manual dependency injection, no
-  DI framework.
+  DI framework. Icons are Material Symbols (Apache License 2.0) stored as
+  vector drawables.
 
 ## Building
 
@@ -130,7 +133,8 @@ when adding.
   chain survives boot, app update, and clock or timezone changes.
 - The per-device local key never leaves the phone. Devices change their key
   only if they are re-paired with the vendor cloud (documented vendor
-  behavior); after re-pairing, update the key in the device screen.
+  behavior); after re-pairing, use Replace local key on the device screen. The
+  app tests the new key on the device before it saves it.
 
 ## Verified environment notes
 

@@ -6,77 +6,87 @@
     <string name="nav_scenes">Scenes</string>
     <string name="nav_settings">Settings</string>
 
-    <string name="action_refresh">Refresh</string>
     <string name="action_back">Back</string>
-    <string name="action_add">Add</string>
     <string name="action_add_device">Add device</string>
     <string name="action_add_first_device">Add first device</string>
+    <string name="action_add">Add</string>
     <string name="action_add_action">Add action</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_delete">Delete</string>
+    <string name="action_delete_device">Delete device</string>
+    <string name="action_delete_scene">Delete scene</string>
     <string name="action_ok">OK</string>
     <string name="action_rename">Rename device</string>
+    <string name="action_replace">Replace</string>
+    <string name="action_replace_key">Replace local key</string>
     <string name="action_save">Save</string>
     <string name="action_send">Send</string>
     <string name="action_show">Show</string>
     <string name="action_hide">Hide</string>
+    <string name="action_scan_network">Scan the network</string>
     <string name="action_scan_again">Scan again</string>
     <string name="action_more">More options</string>
     <string name="action_choose_other_device">Choose a different device</string>
+    <string name="state_shown">Shown</string>
+    <string name="state_hidden">Hidden</string>
 
     <string name="home_empty_title">No devices yet</string>
     <string name="home_empty_body">LSC Native finds LSC smart devices on your Wi-Fi network and controls them there. Device control never leaves your network.</string>
+    <string name="home_online_count">%1$d of %2$d online</string>
+    <string name="devices_pick">Choose a device</string>
+    <string name="cd_device_power">%1$s power</string>
 
-    <string name="greeting_morning">Good morning</string>
-    <string name="greeting_afternoon">Good afternoon</string>
-    <string name="greeting_evening">Good evening</string>
-    <string name="greeting_night">Good night</string>
-    <string name="home_online_count">%1$d of %2$d devices online</string>
-    <string name="cd_power_toggle">Turn device on or off</string>
-
-    <string name="state_on">On</string>
-    <string name="state_off">Off</string>
-    <string name="state_brightness_percent">Brightness %1$d%%</string>
+    <string name="power_on">On</string>
+    <string name="power_off">Off</string>
+    <string name="power_on_percent">On · %1$d%%</string>
     <string name="percent_format">%1$d%%</string>
-    <plurals name="state_dp_count">
-        <item quantity="one">%1$d data point</item>
-        <item quantity="other">%1$d data points</item>
-    </plurals>
+    <string name="degrees_format">%1$d°</string>
 
-    <string name="scan_title">Scanning local network…</string>
-    <string name="scan_hint">Make sure your phone and the device are on the same Wi-Fi network.</string>
-    <string name="scan_finished">Scan finished</string>
-    <string name="scan_none_found">No devices found. Check that the lights are powered, on the same Wi-Fi network, and were set up with the vendor app at least once. Then scan again, or add a device manually below.</string>
+    <string name="scan_running">Scanning your Wi-Fi…</string>
+    <plurals name="scan_finished_count">
+        <item quantity="one">Scan finished · %1$d found</item>
+        <item quantity="other">Scan finished · %1$d found</item>
+    </plurals>
+    <string name="scan_hint">Your phone and the device must be on the same Wi-Fi network.</string>
+    <string name="scan_none_found">No devices found. Check that the lights are powered, on the same Wi-Fi network, and were set up with the vendor app at least once. Then scan again, or use one of the other ways below.</string>
     <string name="scan_failed">Scan failed: %1$s</string>
-    <string name="scan_found">Discovered devices</string>
+    <string name="scan_found">Found on your network</string>
 
     <string name="add_title">Add device</string>
-    <string name="add_selected_device">Selected device</string>
     <string name="add_added">Added</string>
+    <string name="add_other_ways">Other ways to add</string>
     <string name="add_name_label">Name</string>
     <string name="add_name_support">Required</string>
     <string name="add_local_key_label">Local key</string>
-    <string name="add_local_key_support">Comes from the vendor ecosystem export of this device. It is stored on this phone only.</string>
+    <string name="add_local_key_support">Stored only on this phone, wrapped by the Android Keystore.</string>
     <string name="add_test_connection">Test connection</string>
     <string name="add_testing">Testing connection…</string>
     <string name="add_test_failed">Connection failed: %1$s</string>
-    <string name="add_test_success">Connection successful</string>
+    <string name="add_test_success">Connection works</string>
     <string name="add_test_preview">Current data points</string>
     <string name="add_device_button">Add device</string>
-    <string name="add_test_first">Test the connection first</string>
+    <string name="add_test_first">Test the connection first.</string>
     <string name="add_device_added">Device added</string>
     <string name="add_device_failed">Failed to add device: %1$s</string>
 
-    <string name="manual_entry_title">Manual entry</string>
+    <string name="manual_entry_title">Enter manually</string>
+    <string name="manual_entry_summary">IP address, device ID, protocol</string>
     <string name="manual_entry_ip_label">IP address</string>
     <string name="manual_entry_device_id_label">Device ID</string>
     <string name="manual_entry_version_label">Protocol version</string>
     <string name="manual_entry_use">Use this device</string>
 
-    <string name="import_section_title">Import from a file</string>
-    <string name="import_section_hint">Sign in once with your LSC Smart Connect account. The app contacts the vendor cloud a single time, copies your devices and their local keys, and forgets the password. The device addresses are filled in by the next network scan. You can also open a device file exported on a computer.</string>
-    <string name="import_open_file">Open the device file</string>
-    <string name="import_result">Added %1$d devices. Skipped %2$d devices that were already present.</string>
+    <string name="import_account_row">Sign in and import</string>
+    <string name="import_account_row_summary">Copies all your devices and keys once</string>
+    <string name="import_file_row">Open a device file</string>
+    <string name="import_file_row_summary">A devices.json made on a computer</string>
+    <string name="import_notice_title">One-time cloud contact</string>
+    <string name="import_notice_body">The app contacts a1.tuyaeu.com once to copy your devices and their local keys. It uses your password once and does not store it. The next network scan fills in the device addresses.</string>
+    <string name="import_open_file_instead">Open a device file instead</string>
+    <plurals name="import_result">
+        <item quantity="one">Added %1$d device. Skipped %2$d already present.</item>
+        <item quantity="other">Added %1$d devices. Skipped %2$d already present.</item>
+    </plurals>
     <string name="import_failed">Import failed: %1$s</string>
     <string name="import_unreadable">The file could not be read.</string>
     <string name="import_account_email_label">Account email</string>
@@ -85,11 +95,20 @@
     <string name="import_account_running">Signing in…</string>
     <string name="import_account_failed">Sign-in failed: %1$s</string>
 
-    <string name="device_not_found">Device not found</string>
     <string name="device_online">Online</string>
     <string name="device_offline">Offline</string>
-    <string name="device_last_update">Last update: %1$s</string>
+    <string name="device_connecting">Connecting…</string>
+    <string name="device_ip_version">%1$s · %2$s</string>
+    <string name="device_status_updated">%1$s · updated %2$s</string>
     <string name="device_last_update_none">Not updated yet</string>
+    <string name="device_power">Power</string>
+    <string name="light_section_title">Light</string>
+    <string name="light_summary">%1$d%% · %2$s</string>
+    <string name="mode_white">White</string>
+    <string name="mode_colour">Colour</string>
+    <string name="temperature_warm">Warm</string>
+    <string name="temperature_cool">Cool</string>
+    <string name="other_dps_title">Other data points</string>
     <string name="device_info_title">Device info</string>
     <string name="device_ip_label">IP address</string>
     <string name="device_id_label">Device ID</string>
@@ -102,8 +121,21 @@
     <string name="device_delete_body">This permanently removes %1$s and its local key from this phone.</string>
     <string name="device_loading">Loading device</string>
     <string name="device_renamed">Device renamed</string>
+    <string name="key_stored">Stored in the Android Keystore</string>
+    <string name="replace_key_body">Enter the new local key. The app tests it on the device before it saves it.</string>
+    <string name="key_replaced">Local key replaced</string>
+    <string name="key_replace_failed">Key not replaced: %1$s</string>
     <string name="command_sent">Command sent</string>
     <string name="command_failed">Command failed: %1$s</string>
+
+    <string name="colour_red">Red</string>
+    <string name="colour_orange">Orange</string>
+    <string name="colour_yellow">Yellow</string>
+    <string name="colour_green">Green</string>
+    <string name="colour_cyan">Cyan</string>
+    <string name="colour_indigo">Indigo</string>
+    <string name="colour_purple">Purple</string>
+    <string name="colour_pink">Pink</string>
 
     <string name="dp_label">DP %1$d</string>
     <string name="dp_type_bool">Switch</string>
@@ -111,18 +143,30 @@
     <string name="dp_type_decimal">Decimal</string>
     <string name="dp_type_text">Text</string>
     <string name="dp_type_value">%1$s · %2$s</string>
+    <string name="dp_mode_label">Mode</string>
     <string name="dp_brightness_label">Brightness</string>
     <string name="dp_colour_temperature_label">Colour temperature</string>
+    <string name="dp_colour_label">Colour</string>
     <string name="dp_value_label">Value</string>
-    <string name="dp_colour_hue_label">Hue</string>
-    <string name="cd_colour_preset">Preset colour %1$d</string>
     <string name="value_unknown">Unknown</string>
 
     <string name="scenes_empty_title">No scenes yet</string>
     <string name="scenes_empty_body">Scenes group device actions so you can run them together or let them run automatically on chosen days and times.</string>
+    <string name="scenes_pick">Choose a scene</string>
+    <string name="scenes_subtitle">%1$s · %2$s</string>
+    <plurals name="scene_count">
+        <item quantity="one">%1$d scene</item>
+        <item quantity="other">%1$d scenes</item>
+    </plurals>
+    <plurals name="scenes_scheduled">
+        <item quantity="one">%1$d scheduled</item>
+        <item quantity="other">%1$d scheduled</item>
+    </plurals>
     <string name="scene_create">Create scene</string>
     <string name="scene_edit_new_title">New scene</string>
-    <string name="cd_run_scene">Run scene</string>
+    <string name="cd_run_scene">Run %1$s</string>
+    <string name="scene_running">Running</string>
+    <string name="scene_done">Done</string>
     <plurals name="scene_ran">
         <item quantity="one">%1$d action applied</item>
         <item quantity="other">%1$d actions applied</item>
@@ -133,23 +177,17 @@
         <item quantity="other">%1$d actions</item>
     </plurals>
     <string name="schedule_manual">Manual</string>
-    <string name="schedule_days_time">%1$s %2$s</string>
-    <string name="schedule_daily">Every day %1$s</string>
-    <string name="scene_action_brightness">at %1$d%%</string>
-    <string name="scene_action_number">to %1$d</string>
-    <string name="scene_action_adjusted">adjusted</string>
-    <string name="scene_action_none">No actions</string>
-    <string name="scene_unknown_device">Device</string>
-    <plurals name="scene_action_more">
-        <item quantity="one">%1$d more action</item>
-        <item quantity="other">%1$d more actions</item>
-    </plurals>
+    <string name="schedule_days_time">%1$s · %2$s</string>
+    <string name="schedule_daily">Every day · %1$s</string>
+    <string name="schedule_weekdays">Weekdays · %1$s</string>
+    <string name="schedule_weekend">Weekends · %1$s</string>
 
     <string name="scene_name_label">Name</string>
     <string name="scene_name_support">Required</string>
     <string name="scene_actions_title">Actions</string>
     <string name="scene_no_actions">No actions yet. Add at least one action to save this scene.</string>
-    <string name="action_dp_value">DP %1$d · %2$s</string>
+    <string name="action_dp_value">%1$s · %2$s</string>
+    <string name="cd_remove_action">Remove %1$s, %2$s</string>
     <string name="scene_delete_title">Delete scene?</string>
     <string name="scene_delete_body">This permanently deletes the scene %1$s.</string>
     <string name="scene_save_failed">Failed to save scene: %1$s</string>
@@ -164,12 +202,12 @@
     <string name="add_action_set_value">Set the value</string>
 
     <string name="schedule_section_title">Schedule</string>
-    <string name="schedule_enabled_label">Scheduled</string>
+    <string name="schedule_enabled_label">Run on a schedule</string>
     <string name="schedule_enabled_support">Runs the scene automatically at the chosen time</string>
     <string name="schedule_time_label">Time</string>
     <string name="schedule_change_time">Change</string>
     <string name="schedule_days_title">Days</string>
-    <string name="schedule_days_support">Runs every day when no day is selected</string>
+    <string name="schedule_days_support">Runs every day when no day is selected.</string>
 
     <string name="settings_title">Settings</string>
     <string name="settings_appearance_title">Appearance</string>
@@ -179,10 +217,9 @@
     <string name="theme_dark">Dark</string>
     <string name="settings_dynamic_color_label">Dynamic color</string>
     <string name="settings_dynamic_color_support">Requires Android 12</string>
-    <string name="settings_dynamic_color_desc">Use colors based on your wallpaper</string>
+    <string name="settings_dynamic_color_desc">Use colors from your wallpaper</string>
     <string name="settings_about_title">About</string>
-    <string name="settings_app_name_label">App name</string>
-    <string name="settings_version_label">Version</string>
+    <string name="settings_version_format">Version %1$s</string>
     <string name="settings_version_value">0.5.0</string>
     <string name="settings_privacy_title">Privacy</string>
     <string name="settings_privacy_local_label">Local network only</string>
@@ -192,8 +229,11 @@
     <string name="permission_internet_name">android.permission.INTERNET</string>
     <string name="permission_internet_why">Opens direct connections to devices on your Wi-Fi network.</string>
     <string name="permission_multicast_label">Multicast</string>
-    <string name="permission_multicast_name">android.permission.CHANGE_WIFI_MULTICAST_STATE</string>
-    <string name="permission_multicast_why">Sends the local discovery broadcast that finds devices on your network.</string>
+    <string name="permission_multicast_name">CHANGE_WIFI_MULTICAST_STATE</string>
+    <string name="permission_multicast_why">Receives the broadcasts that devices send to announce themselves.</string>
+    <string name="permission_boot_label">Run after restart</string>
+    <string name="permission_boot_name">RECEIVE_BOOT_COMPLETED</string>
+    <string name="permission_boot_why">Restores scene schedules after the phone restarts.</string>
 
     <string name="category_plug">Plug</string>
     <string name="category_light">Light</string>
