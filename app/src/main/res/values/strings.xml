@@ -220,7 +220,7 @@
     <string name="settings_dynamic_color_desc">Use colors from your wallpaper</string>
     <string name="settings_about_title">About</string>
     <string name="settings_version_format">Version %1$s</string>
-    <string name="settings_version_value">0.6.0</string>
+    <string name="settings_version_value">0.6.1</string>
     <string name="settings_privacy_title">Privacy</string>
     <string name="settings_privacy_local_label">Local network only</string>
     <string name="settings_privacy_body">Device control stays on your Wi-Fi network. No account needed, no telemetry. The app contacts the cloud only for the optional account import, and only when you start it.</string>
