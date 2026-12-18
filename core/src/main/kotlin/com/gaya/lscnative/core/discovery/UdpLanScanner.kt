@@ -1,5 +1,6 @@
 package com.gaya.lscnative.core.discovery
 
+import com.gaya.lscnative.core.TuyaProtocolVersion
 import com.gaya.lscnative.core.model.DiscoveredDevice
 import com.gaya.lscnative.core.net.LanIpv4
 import com.gaya.lscnative.core.tuya.Frame35
@@ -18,6 +19,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.io.IOException
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.util.concurrent.ConcurrentHashMap
@@ -53,9 +55,9 @@ class UdpLanScanner(
         try {
             val probe = openProbeSocket()
             sockets += probe
-            for (port in LISTEN_PORTS) {
-                listenOrNull(port)?.let { sockets += it }
-            }
+            val listeners = LISTEN_PORTS.mapNotNull(::listenOrNull)
+            sockets += listeners
+            if (listeners.isEmpty()) throw IOException("cannot listen on UDP ports ${LISTEN_PORTS.joinToString()}")
             for (target in sockets) {
                 launch { listenLoop(target, seen) }
             }
@@ -98,7 +100,8 @@ class UdpLanScanner(
                 return
             }
             val device = parseDiscoveryDatagram(datagram.data, candidateKeys) ?: continue
-            if (seen.add(device.gwId)) send(device)
+            if (TuyaProtocolVersion.fromWire(device.version) == TuyaProtocolVersion.V3_1) continue
+            if (seen.add("${device.gwId}|${device.ip}|${device.version}")) send(device)
         }
     }
 

@@ -44,18 +44,17 @@ class DeviceRepositoryImpl(
 
     private suspend fun refreshDeviceAddress(discovered: DiscoveredDevice) {
         val stored = devices.first().firstOrNull { it.id == discovered.gwId } ?: return
-        val announced = stored.copy(
-            ip = discovered.ip,
-            protocolVersion = TuyaProtocolVersion.fromWire(discovered.version) ?: stored.protocolVersion,
-        )
-        if (announced.ip == stored.ip && announced.protocolVersion == stored.protocolVersion) return
-        if (!answersWithStoredKey(announced)) return
+        val update = addressUpdate(stored, discovered, ::answersWithStoredKey) ?: return
         deviceStore.mutateDevices { list ->
             list.map { device ->
-                if (device.id != announced.id) {
+                if (device.id != update.id) {
                     device
                 } else {
-                    device.copy(ip = announced.ip, protocolVersion = announced.protocolVersion)
+                    device.copy(
+                        ip = update.ip,
+                        protocolVersion = update.protocolVersion,
+                        addressVerified = update.addressVerified,
+                    )
                 }
             }
         }
@@ -195,4 +194,18 @@ class DeviceRepositoryImpl(
 
     override suspend fun refreshDevice(deviceId: String): Result<Unit> =
         sessionManager.query(deviceId).map { }
+}
+
+internal suspend fun addressUpdate(
+    stored: StoredDevice,
+    discovered: DiscoveredDevice,
+    answersWithStoredKey: suspend (StoredDevice) -> Boolean,
+): StoredDevice? {
+    val version = TuyaProtocolVersion.fromWire(discovered.version)
+    if (version == TuyaProtocolVersion.V3_1) return null
+    val announced = stored.copy(ip = discovered.ip, protocolVersion = version ?: stored.protocolVersion)
+    if (announced.ip == stored.ip && announced.protocolVersion == stored.protocolVersion) return null
+    val verified = answersWithStoredKey(announced)
+    if (!verified && stored.addressVerified && stored.ip.isNotBlank()) return null
+    return announced.copy(addressVerified = verified)
 }

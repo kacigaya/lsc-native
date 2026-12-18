@@ -88,6 +88,20 @@ class UdpLanScannerTest {
     }
 
     @Test
+    fun scanFailsWhenNoAnnouncementPortCanBeBound() = runTest {
+        val probe = FakeUdpSocket(UdpLanScanner.PROBE_SOURCE_PORT) { 0L }
+        val scanner = UdpLanScanner(
+            socketFactory = { port -> if (port in UdpLanScanner.LISTEN_PORTS) throw java.net.BindException("in use") else probe },
+            localAddress = { "192.168.1.50" },
+            subnetBroadcastAddress = { "192.168.1.255" },
+        )
+
+        val error = runCatching { scanner.scan().toList() }.exceptionOrNull()
+
+        assertTrue(error is java.io.IOException)
+    }
+
+    @Test
     fun failedBroadcastKeepsTheScanRunning() = runTest {
         val factory = FakeUdpFactory()
         factory.open(UdpLanScanner.PROBE_SOURCE_PORT).failingSends = 1
@@ -160,7 +174,7 @@ class UdpLanScannerTest {
     }
 
     @Test
-    fun duplicatesAreDedupedByGwIdAcrossSockets() = runTest {
+    fun repeatsAreDedupedButAnotherAddressForTheSameIdIsKept() = runTest {
         val factory = FakeUdpFactory()
         factory.open(6666)
         factory.open(6667)
@@ -169,19 +183,31 @@ class UdpLanScannerTest {
         val job = backgroundScope.launch { devices.complete(scanner.scan().toList()) }
 
         factory.sockets.getValue(6666).datagrams.send(UdpDatagram(SCHEMA_JSON.toByteArray(), "192.168.1.23", 6666))
-        val otherIp = SCHEMA_JSON.replace("192.168.1.23", "192.168.1.99")
         factory.sockets.getValue(6667).datagrams.send(
-            UdpDatagram(TuyaCrypto.ecbEncrypt(securityKey(), otherIp.toByteArray()), "192.168.1.99", 6667),
+            UdpDatagram(TuyaCrypto.ecbEncrypt(securityKey(), SCHEMA_JSON.toByteArray()), "192.168.1.23", 6667),
         )
-        val otherDevice = SCHEMA_JSON.replace("062000415cfac1f3d2a4", "062000415cfac1f3d2a5")
-        factory.sockets.getValue(6666).datagrams.send(UdpDatagram(otherDevice.toByteArray(), "192.168.1.24", 6666))
+        val otherIp = SCHEMA_JSON.replace("192.168.1.23", "192.168.1.99")
+        factory.sockets.getValue(6666).datagrams.send(UdpDatagram(otherIp.toByteArray(), "192.168.1.99", 6666))
 
         advanceTimeBy(15_000)
         job.join()
-        val found = devices.await()
-        assertEquals(2, found.size)
-        assertEquals(setOf("062000415cfac1f3d2a4", "062000415cfac1f3d2a5"), found.map { it.gwId }.toSet())
-        assertEquals("192.168.1.23", found.first { it.gwId == "062000415cfac1f3d2a4" }.ip)
+        assertEquals(listOf("192.168.1.23", "192.168.1.99"), devices.await().map { it.ip }.sorted())
+    }
+
+    @Test
+    fun announcementsClaimingProtocol31AreIgnored() = runTest {
+        val factory = FakeUdpFactory()
+        factory.open(6666)
+        val scanner = scannerOf(factory)
+        val devices = CompletableDeferred<List<DiscoveredDevice>>()
+        val job = backgroundScope.launch { devices.complete(scanner.scan().toList()) }
+
+        val downgraded = SCHEMA_JSON.replace("\"version\":\"3.4\"", "\"version\":\"3.1\"")
+        factory.sockets.getValue(6666).datagrams.send(UdpDatagram(downgraded.toByteArray(), "192.168.1.23", 6666))
+
+        advanceTimeBy(15_000)
+        job.join()
+        assertTrue(devices.await().isEmpty())
     }
 
     @Test

@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -55,6 +56,16 @@ class HomeViewModel(private val deviceRepository: DeviceRepository) : ViewModel(
             pendingPower = pending,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+
+    init {
+        viewModelScope.launch {
+            deviceRepository.devices
+                .map { devices -> devices.filter { device -> device.ip.isBlank() }.map { device -> device.id }.toSet() }
+                .distinctUntilChanged()
+                .filter { unresolved -> unresolved.isNotEmpty() }
+                .collect { rescan() }
+        }
+    }
 
     private fun statusesFor(deviceIds: List<String>): Flow<Map<String, DeviceStatus>> {
         if (deviceIds.isEmpty()) return flowOf(emptyMap())

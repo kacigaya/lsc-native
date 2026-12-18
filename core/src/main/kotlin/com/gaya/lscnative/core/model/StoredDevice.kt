@@ -16,4 +16,5 @@ data class StoredDevice(
     val protocolVersion: TuyaProtocolVersion = TuyaProtocolVersion.V3_3,
     val category: DeviceCategory = DeviceCategory.OTHER,
     val cachedDps: Map<Int, DpValue> = emptyMap(),
+    val addressVerified: Boolean = true,
 )

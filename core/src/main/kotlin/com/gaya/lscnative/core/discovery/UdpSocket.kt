@@ -26,6 +26,7 @@ class RealUdpSocket(bindPort: Int) : UdpSocket {
 
     init {
         try {
+            socket.reuseAddress = true
             socket.bind(InetSocketAddress(bindPort))
             socket.broadcast = true
         } catch (t: Throwable) {
