@@ -25,7 +25,7 @@
     <string name="action_choose_other_device">Choose a different device</string>
 
     <string name="home_empty_title">No devices yet</string>
-    <string name="home_empty_body">LSC Native discovers LSC smart devices directly on your Wi-Fi network and controls them locally. Nothing ever leaves your network.</string>
+    <string name="home_empty_body">LSC Native finds LSC smart devices on your Wi-Fi network and controls them there. Device control never leaves your network.</string>
 
     <string name="greeting_morning">Good morning</string>
     <string name="greeting_afternoon">Good afternoon</string>
@@ -186,7 +186,7 @@
     <string name="settings_version_value">0.5.0</string>
     <string name="settings_privacy_title">Privacy</string>
     <string name="settings_privacy_local_label">Local network only</string>
-    <string name="settings_privacy_body">LSC Native works entirely on your local network. There is no account, no telemetry, and no cloud service; all communication stays on your network.</string>
+    <string name="settings_privacy_body">Device control stays on your Wi-Fi network. No account needed, no telemetry. The app contacts the cloud only for the optional account import, and only when you start it.</string>
     <string name="settings_permissions_title">Permissions</string>
     <string name="permission_internet_label">Internet</string>
     <string name="permission_internet_name">android.permission.INTERNET</string>

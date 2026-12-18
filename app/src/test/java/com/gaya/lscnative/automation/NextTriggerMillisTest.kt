@@ -78,6 +78,22 @@ class NextTriggerMillisTest {
     }
 
     @Test
+    fun `wall clock time holds on spring forward day`() {
+        val schedule = Schedule(minuteOfDay = 8 * 60, days = setOf(WeekDay.SUN))
+        val now = ZonedDateTime.parse("2025-03-29T12:00:00+01:00[Europe/Amsterdam]")
+        val trigger = nextTriggerMillis(schedule, now, amsterdam)
+        assertEquals(epochMillis("2025-03-30T08:00:00+02:00[Europe/Amsterdam]"), trigger)
+    }
+
+    @Test
+    fun `wall clock time holds on fall back day`() {
+        val schedule = Schedule(minuteOfDay = 8 * 60)
+        val now = ZonedDateTime.parse("2025-10-25T12:00:00+02:00[Europe/Amsterdam]")
+        val trigger = nextTriggerMillis(schedule, now, amsterdam)
+        assertEquals(epochMillis("2025-10-26T08:00:00+01:00[Europe/Amsterdam]"), trigger)
+    }
+
+    @Test
     fun `slot inside dst gap shifts forward`() {
         val schedule = Schedule(minuteOfDay = 2 * 60 + 30)
         val now = ZonedDateTime.parse("2025-03-29T12:00:00+01:00[Europe/Amsterdam]")

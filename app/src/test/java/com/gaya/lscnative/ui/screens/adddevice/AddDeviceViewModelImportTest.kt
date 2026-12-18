@@ -9,12 +9,14 @@ import com.gaya.lscnative.core.model.DpValue
 import com.gaya.lscnative.core.model.ImportedDevice
 import com.gaya.lscnative.core.model.StoredDevice
 import com.gaya.lscnative.data.DeviceRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -135,6 +137,40 @@ class AddDeviceViewModelImportTest {
         assertEquals(listOf("wrong credentials"), message.args)
     }
 
+    @Test
+    fun `account sign-in failure does not keep the password`() = runTest(dispatcher) {
+        exporter.exportResult = Result.failure(IllegalStateException("wrong credentials"))
+        val viewModel = AddDeviceViewModel(repository, exporter)
+        advanceUntilIdle()
+        viewModel.setAccountEmail("user@example.com")
+        viewModel.setAccountPassword("s3cret")
+
+        viewModel.importFromAccount()
+        advanceUntilIdle()
+
+        assertEquals("", viewModel.state.value.accountPassword)
+    }
+
+    @Test
+    fun `a test result for an edited key does not enable adding`() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        repository.testGate = gate
+        val viewModel = AddDeviceViewModel(repository, exporter)
+        backgroundScope.launch { viewModel.state.collect {} }
+        advanceUntilIdle()
+        viewModel.selectDevice(DiscoveredDevice(ip = "192.168.1.61", gwId = "dev1"))
+        viewModel.setLocalKey("key-one")
+
+        viewModel.testConnection()
+        advanceUntilIdle()
+        viewModel.setLocalKey("key-two")
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(null, viewModel.state.value.testDps)
+        assertEquals(false, viewModel.state.value.testing)
+    }
+
     private class FakeVendorAccountExporter : VendorAccountExporter {
         var username: String? = null
         var password: String? = null
@@ -150,6 +186,7 @@ class AddDeviceViewModelImportTest {
     private class FakeRepository : DeviceRepository {
         val imported = mutableListOf<List<ImportedDevice>>()
         var importResult: Result<Int> = Result.success(0)
+        var testGate: CompletableDeferred<Unit>? = null
         private val storedDevices = MutableStateFlow<List<StoredDevice>>(emptyList())
 
         override val devices: Flow<List<StoredDevice>> = storedDevices
@@ -172,7 +209,10 @@ class AddDeviceViewModelImportTest {
         override suspend fun testConnection(
             discovered: DiscoveredDevice,
             localKey: String,
-        ): Result<Map<Int, DpValue>> = Result.failure(UnsupportedOperationException())
+        ): Result<Map<Int, DpValue>> {
+            testGate?.await()
+            return Result.success(mapOf(20 to DpValue.Bool(true)))
+        }
 
         override suspend fun removeDevice(deviceId: String) {}
 

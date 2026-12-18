@@ -1,5 +1,6 @@
 package com.gaya.lscnative.ui.navigation
 
+import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -60,9 +61,9 @@ object Routes {
     const val NewSceneId = "new"
     const val Settings = "settings"
 
-    fun device(deviceId: String): String = "device/$deviceId"
+    fun device(deviceId: String): String = "device/${Uri.encode(deviceId)}"
 
-    fun sceneEdit(sceneId: String): String = "scene-edit/$sceneId"
+    fun sceneEdit(sceneId: String): String = "scene-edit/${Uri.encode(sceneId)}"
 }
 
 private data class TopLevelDestination(

@@ -181,6 +181,48 @@ class VendorAccountClientTest {
     }
 
     @Test
+    fun `a null result keeps the vendor error`() = runTest {
+        val transport = ScriptedTransport { _, _ ->
+            """{"success": false, "errorCode": "USER_PWD_ERROR", "errorMsg": "wrong credentials", "result": null}"""
+        }
+
+        val result = client(transport).exportDevices("probe@example.com", "s3cret")
+
+        val error = result.exceptionOrNull() as VendorAccountException
+        assertEquals("USER_PWD_ERROR", error.code)
+        assertEquals("wrong credentials", error.message)
+    }
+
+    @Test
+    fun `a second export starts a new session`() = runTest {
+        val transport = ScriptedTransport { action, _ -> happyResponses(action) }
+        val client = client(transport)
+
+        client.exportDevices("probe@example.com", "s3cret").getOrThrow()
+        client.exportDevices("probe@example.com", "s3cret").getOrThrow()
+
+        val secondToken = transport.forms[4]
+        assertEquals("thing.m.user.username.token.get", secondToken.getValue("a"))
+        assertTrue(!secondToken.containsKey("sid"))
+        assertEquals(transport.forms[0].getValue("postData"), secondToken.getValue("postData"))
+    }
+
+    @Test
+    fun `non-text home ids are skipped`() = runTest {
+        val transport = ScriptedTransport { action, _ ->
+            if (action == "m.life.home.space.list") {
+                encryptedResult(sessionKey, """{"homes": [{"homeId": {"value": 1}, "gid": "888"}]}""")
+            } else {
+                happyResponses(action)
+            }
+        }
+
+        val devices = client(transport).exportDevices("probe@example.com", "s3cret").getOrThrow()
+
+        assertEquals(2, devices.size)
+    }
+
+    @Test
     fun `login failures surface the vendor message`() = runTest {
         val transport = ScriptedTransport { action, _ ->
             if (action == "thing.m.user.email.password.login") {

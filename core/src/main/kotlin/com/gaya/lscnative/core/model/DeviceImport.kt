@@ -1,6 +1,7 @@
 package com.gaya.lscnative.core.model
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 @Serializable
@@ -24,7 +25,11 @@ private val importJson = Json { ignoreUnknownKeys = true }
 private fun String?.blankToNull(): String? = this?.trim()?.takeIf { it.isNotEmpty() }
 
 fun parseDeviceImport(text: String): Result<List<ImportedDevice>> = runCatching {
-    val file = importJson.decodeFromString<DeviceImportFile>(text)
+    val file = try {
+        importJson.decodeFromString<DeviceImportFile>(text)
+    } catch (e: SerializationException) {
+        throw IllegalArgumentException("the file is not a valid device list")
+    }
     require(file.devices.isNotEmpty()) { "no devices in file" }
     val seenIds = mutableSetOf<String>()
     file.devices.mapIndexed { index, device ->

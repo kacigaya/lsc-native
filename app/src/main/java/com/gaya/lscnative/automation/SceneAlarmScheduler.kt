@@ -9,6 +9,7 @@ import com.gaya.lscnative.core.model.Schedule
 import com.gaya.lscnative.core.model.Scene
 import com.gaya.lscnative.core.model.WeekDay
 import java.time.DayOfWeek
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
@@ -43,18 +44,13 @@ class SceneAlarmScheduler(
 
 fun nextTriggerMillis(schedule: Schedule, now: ZonedDateTime, zone: ZoneId): Long {
     val zonedNow = now.withZoneSameInstant(zone)
-    val minuteOfDay = schedule.minuteOfDay.toLong()
+    val time = LocalTime.ofSecondOfDay(schedule.minuteOfDay * 60L)
     val today = zonedNow.toLocalDate()
-    if (schedule.days.isEmpty()) {
-        val todaySlot = today.atStartOfDay(zone).plusMinutes(minuteOfDay)
-        val next = if (todaySlot.isAfter(zonedNow)) todaySlot else today.plusDays(1).atStartOfDay(zone).plusMinutes(minuteOfDay)
-        return next.toInstant().toEpochMilli()
-    }
     val allowed = schedule.days.map(::toJavaDayOfWeek).toSet()
     for (dayOffset in 0..7L) {
-        val dayStart = today.plusDays(dayOffset).atStartOfDay(zone)
-        if (dayStart.dayOfWeek !in allowed) continue
-        val slot = dayStart.plusMinutes(minuteOfDay)
+        val date = today.plusDays(dayOffset)
+        if (allowed.isNotEmpty() && date.dayOfWeek !in allowed) continue
+        val slot = ZonedDateTime.of(date, time, zone)
         if (slot.isAfter(zonedNow)) return slot.toInstant().toEpochMilli()
     }
     throw IllegalStateException("no upcoming trigger for schedule")

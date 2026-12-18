@@ -113,7 +113,13 @@ class UdpLanScanner(
             plaintext = json.toByteArray(Charsets.UTF_8),
             key = securityKey,
         )
-        socket.send(frame, host, DISCOVERY_PORT)
+        try {
+            socket.send(frame, host, DISCOVERY_PORT)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return
+        }
     }
 
     companion object {

@@ -25,6 +25,7 @@ the user enters credentials and presses sign-in (v0.3.0, user-approved).
 
 - `core/` — pure Kotlin JVM module. Tuya/ThingClips LAN protocol, discovery, DPS models, crypto. No Android imports. All protocol logic is unit-tested here.
 - `app/` — Android application. Compose UI on kit (`KitTheme`, `Space` tokens, kit components), DataStore persistence, Android Keystore for secret wrapping, scheduling.
+- `docs/design/mocks.html` — self-contained M3 Expressive design mocks (phone screens, tablet list-detail, implementation notes). Open in a browser; it loads no remote files.
 - `analysis/` — reverse-engineering workspace (gitignored). Decompiled sources of the vendor XAPK live under `analysis/jadx-src/`, findings under `analysis/findings/`. Never copy vendor code into `core/` or `app/`: the implementation is written from scratch against documented protocol behavior.
 
 ## Conventions

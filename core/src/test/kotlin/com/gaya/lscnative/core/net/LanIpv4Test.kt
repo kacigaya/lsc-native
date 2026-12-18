@@ -36,5 +36,8 @@ class LanIpv4Test {
         assertFalse(LanIpv4.isLanLiteral(" 192.168.1.23 "))
         assertFalse(LanIpv4.isLanLiteral(""))
         assertFalse(LanIpv4.isLanLiteral("fe80::1"))
+        assertFalse(LanIpv4.isLanLiteral("+10.0.0.1"))
+        assertFalse(LanIpv4.isLanLiteral("10.-0.0.1"))
+        assertFalse(LanIpv4.isLanLiteral("10.\u0661.0.1"))
     }
 }

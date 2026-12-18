@@ -51,18 +51,19 @@ class VendorAccountClient(
     private val timeZoneId: () -> String = { TimeZone.getDefault().id ?: "UTC" },
 ) : VendorAccountExporter {
 
-    private var sid: String? = null
-    private var ecode: String? = null
-    private var deviceId: String = ""
+    private class Session(val deviceId: String) {
+        var sid: String? = null
+        var ecode: String? = null
+    }
 
     override suspend fun exportDevices(
         username: String,
         password: String,
     ): Result<List<ImportedDevice>> = try {
         withContext(Dispatchers.IO) {
-            deviceId = stableDeviceId(username)
-            login(username.trim(), password)
-            Result.success(fetchDevices())
+            val session = Session(stableDeviceId(username))
+            session.login(username.trim(), password)
+            Result.success(session.fetchDevices())
         }
     } catch (cancelled: CancellationException) {
         throw cancelled
@@ -70,7 +71,7 @@ class VendorAccountClient(
         Result.failure(throwable)
     }
 
-    private suspend fun login(username: String, password: String) {
+    private fun Session.login(username: String, password: String) {
         val token = call(
             action = "thing.m.user.username.token.get",
             version = "2.0",
@@ -103,7 +104,7 @@ class VendorAccountClient(
             ?: throw VendorAccountException(null, "login returned no encryption code")
     }
 
-    private suspend fun fetchDevices(): List<ImportedDevice> {
+    private fun Session.fetchDevices(): List<ImportedDevice> {
         val devices = try {
             groupWalk()
         } catch (throwable: Throwable) {
@@ -116,7 +117,7 @@ class VendorAccountClient(
         return devices
     }
 
-    private suspend fun groupWalk(): List<ImportedDevice> {
+    private fun Session.groupWalk(): List<ImportedDevice> {
         val homes = call("m.life.home.space.list", "1.0", buildJsonObject { })
         val gids = collectValues(homes, "gid", "groupId", "homeId")
         if (gids.isEmpty()) throw VendorAccountException(null, "account has no homes")
@@ -132,7 +133,7 @@ class VendorAccountClient(
         return devices.distinctBy { device -> device.id }
     }
 
-    private suspend fun locationWalk(): List<ImportedDevice> {
+    private fun Session.locationWalk(): List<ImportedDevice> {
         val homes = call("m.life.home.space.list", "1.0", buildJsonObject { })
         val gids = collectValues(homes, "gid", "groupId", "homeId")
         val devices = mutableListOf<ImportedDevice>()
@@ -151,7 +152,7 @@ class VendorAccountClient(
         return devices.distinctBy { device -> device.id }
     }
 
-    private suspend fun call(action: String, version: String, payload: JsonObject): JsonObject {
+    private fun Session.call(action: String, version: String, payload: JsonObject): JsonObject {
         val requestId = requestIdProvider()
         val key = deriveKey(requestId, ecode)
         val form = linkedMapOf(
@@ -185,7 +186,7 @@ class VendorAccountClient(
     private fun parseEnvelope(body: String, key: ByteArray): JsonObject {
         val envelope = runCatching { Json.parseToJsonElement(body).jsonObject }
             .getOrElse { throw VendorAccountException(null, "cloud returned invalid JSON") }
-        val result = (envelope["result"] as? JsonPrimitive)?.content
+        val result = envelope.stringOrNull("result")
             ?: throw VendorAccountException(
                 envelope.stringOrNull("errorCode") ?: envelope.stringOrNull("code"),
                 envelope.stringOrNull("errorMsg") ?: envelope.stringOrNull("msg") ?: "request rejected",
@@ -208,10 +209,7 @@ class VendorAccountClient(
             when (value) {
                 is JsonObject -> {
                     for (key in keys) {
-                        val candidate = value[key]
-                        if (candidate != null && candidate !is JsonNull) {
-                            found += candidate.jsonPrimitive.content
-                        }
+                        value.stringOrNull(key)?.let { candidate -> found += candidate }
                     }
                     for (child in value.values) walk(child)
                 }

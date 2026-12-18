@@ -20,10 +20,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -93,14 +90,14 @@ class SceneEditViewModel(
     val isNew: Boolean
         get() = sceneId == null
 
+    private val savedId = sceneId ?: UUID.randomUUID().toString()
+    private var saving = false
+
     init {
         if (sceneId != null) {
             viewModelScope.launch {
                 try {
-                    val scene = sceneRepository.scenes
-                        .map { scenes -> scenes.firstOrNull { it.id == sceneId } }
-                        .filterNotNull()
-                        .firstOrNull()
+                    val scene = sceneRepository.scenes.first().firstOrNull { it.id == sceneId }
                     if (scene == null) {
                         close.send(Unit)
                         return@launch
@@ -226,10 +223,14 @@ class SceneEditViewModel(
 
     fun save() {
         val trimmedName = name.value.trim()
-        if (trimmedName.isEmpty() || actions.value.isEmpty()) return
-        val id = sceneId ?: UUID.randomUUID().toString()
+        if (trimmedName.isEmpty() || actions.value.isEmpty() || saving) return
+        saving = true
         viewModelScope.launch {
             try {
+                if (sceneId != null && sceneRepository.scenes.first().none { it.id == sceneId }) {
+                    close.send(Unit)
+                    return@launch
+                }
                 val schedule = if (scheduleEnabled.value) {
                     Schedule(scheduleMinuteOfDay.value, scheduleDays.value)
                 } else {
@@ -237,7 +238,7 @@ class SceneEditViewModel(
                 }
                 sceneRepository.upsertScene(
                     Scene(
-                        id = id,
+                        id = savedId,
                         name = trimmedName,
                         actions = actions.value.map { action ->
                             SceneAction(action.deviceId, action.dpId, action.value)
@@ -245,9 +246,9 @@ class SceneEditViewModel(
                         schedule = schedule,
                     ),
                 )
-                sceneRepository.applySchedule(id, schedule)
                 close.send(Unit)
             } catch (error: Exception) {
+                saving = false
                 messages.send(SnackbarMessage(R.string.scene_save_failed, listOf(error.message ?: "")))
             }
         }

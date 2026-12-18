@@ -121,7 +121,7 @@ class AddDeviceViewModel(
         if (email.isEmpty() || current.accountPassword.isEmpty()) return
         if (current.accountImporting) return
         viewModelScope.launch {
-            uiState.update { it.copy(accountImporting = true) }
+            uiState.update { it.copy(accountImporting = true, accountPassword = "") }
             val exported = accountExporter.exportDevices(email, current.accountPassword).getOrElse { error ->
                 uiState.update { it.copy(accountImporting = false) }
                 messages.send(SnackbarMessage(R.string.import_account_failed, listOf(error.message ?: "")))
@@ -129,7 +129,7 @@ class AddDeviceViewModel(
             }
             deviceRepository.importDevices(exported).fold(
                 onSuccess = { added ->
-                    uiState.update { it.copy(accountImporting = false, accountPassword = "") }
+                    uiState.update { it.copy(accountImporting = false) }
                     messages.send(SnackbarMessage(R.string.import_result, listOf(added, exported.size - added)))
                 },
                 onFailure = { error ->
@@ -202,6 +202,9 @@ class AddDeviceViewModel(
             uiState.update { it.copy(testing = true, testError = null) }
             val result = deviceRepository.testConnection(selectedDevice, localKey)
             uiState.update { current ->
+                if (current.selected != selectedDevice || current.localKey.trim() != localKey) {
+                    return@update current.copy(testing = false)
+                }
                 result.fold(
                     onSuccess = { dps -> current.copy(testing = false, testDps = dps, testError = null) },
                     onFailure = { error ->

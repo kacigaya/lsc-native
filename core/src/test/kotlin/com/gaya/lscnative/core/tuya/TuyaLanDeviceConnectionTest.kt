@@ -121,6 +121,18 @@ class TuyaLanDeviceConnectionTest {
     }
 
     @Test
+    fun timedOutRequestRetiresTheConnection() = runTest {
+        val fake = FakeDeviceSocket(TuyaProtocolVersion.V3_3, CLASSIC_KEY)
+        val connection = connectionOf(backgroundScope, fake, TuyaProtocolVersion.V3_3)
+        assertTrue(connection.open().isSuccess)
+        fake.respondTo = { null }
+
+        assertTrue(connection.setDp(1, DpValue.Bool(true)).isFailure)
+
+        assertEquals("connection is not open", connection.queryDps().exceptionOrNull()?.message)
+    }
+
+    @Test
     fun openQueryAndControlRoundTrip35() = runTest {
         val fake = FakeDeviceSocket(TuyaProtocolVersion.V3_5, KEY_35)
         val connection = connectionOf(backgroundScope, fake, TuyaProtocolVersion.V3_5, KEY_35)

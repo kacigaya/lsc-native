@@ -16,22 +16,16 @@ class SceneAlarmReceiver : BroadcastReceiver() {
         val pendingResult = goAsync() ?: return
         val graph = AppGraph.get(context)
         val run = graph.appScope.launch {
-            try {
-                rescheduleNext(graph, sceneId)
-                graph.sceneRepository.runScene(sceneId)
-            } finally {
-            }
+            val scene = graph.sceneRepository.scenes.first().firstOrNull { it.id == sceneId }
+            if (scene?.schedule == null) return@launch
+            graph.sceneAlarmScheduler.schedule(scene)
+            graph.sceneRepository.runScene(sceneId)
         }
         graph.appScope.launch {
             withTimeoutOrNull(BOUND_MILLIS) { run.join() }
             if (run.isActive) run.cancel()
             pendingResult.finish()
         }
-    }
-
-    private suspend fun rescheduleNext(graph: AppGraph, sceneId: String) {
-        val scene = graph.sceneRepository.scenes.first().firstOrNull { it.id == sceneId } ?: return
-        graph.sceneAlarmScheduler.schedule(scene)
     }
 
     companion object {

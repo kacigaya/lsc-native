@@ -9,6 +9,7 @@ import com.gaya.lscnative.core.model.Scene
 import com.gaya.lscnative.core.model.SceneAction
 import com.gaya.lscnative.core.model.StoredDevice
 import com.gaya.lscnative.data.DeviceRepository
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runTest
@@ -20,6 +21,7 @@ class SceneRunnerTest {
     private class FakeDeviceRepository(
         private val failingDeviceIds: Set<String> = emptySet(),
         private val throwingDeviceIds: Set<String> = emptySet(),
+        private val hangingDeviceIds: Set<String> = emptySet(),
     ) : DeviceRepository {
         val attempted = mutableListOf<SceneAction>()
 
@@ -53,6 +55,7 @@ class SceneRunnerTest {
         override suspend fun setDp(deviceId: String, dpId: Int, value: DpValue): Result<Unit> {
             attempted += SceneAction(deviceId, dpId, value)
             if (deviceId in throwingDeviceIds) throw IllegalStateException("device offline")
+            if (deviceId in hangingDeviceIds) awaitCancellation()
             return if (deviceId in failingDeviceIds) {
                 Result.failure(IllegalStateException("rejected"))
             } else {
@@ -111,6 +114,22 @@ class SceneRunnerTest {
         val result = SceneRunner(repository).run(scene)
         assertEquals(1, result.getOrThrow())
         assertEquals(listOf("plug", "lamp"), repository.attempted.map { it.deviceId })
+    }
+
+    @Test
+    fun `timeout keeps the actions that already succeeded`() = runTest {
+        val repository = FakeDeviceRepository(hangingDeviceIds = setOf("strip"))
+        val scene = Scene(
+            id = "scene-1",
+            name = "Evening",
+            actions = listOf(
+                SceneAction("lamp", 1, DpValue.Bool(true)),
+                SceneAction("strip", 1, DpValue.Bool(true)),
+                SceneAction("plug", 1, DpValue.Bool(true)),
+            ),
+        )
+        val result = SceneRunner(repository).run(scene)
+        assertEquals(2, result.getOrThrow())
     }
 
     @Test

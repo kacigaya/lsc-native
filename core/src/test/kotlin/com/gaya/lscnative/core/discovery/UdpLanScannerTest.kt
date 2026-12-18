@@ -34,10 +34,15 @@ private val SCHEMA_DEVICE = DiscoveredDevice(
 private class FakeUdpSocket(val bindPort: Int, private val clock: () -> Long) : UdpSocket {
     val datagrams = Channel<UdpDatagram>(Channel.UNLIMITED)
     val sends = CopyOnWriteArrayList<Pair<Long, Triple<String, Int, ByteArray>>>()
+    var failingSends = 0
 
     override suspend fun receive(): UdpDatagram = datagrams.receive()
 
     override suspend fun send(data: ByteArray, host: String, port: Int) {
+        if (failingSends > 0) {
+            failingSends--
+            throw java.io.IOException("network unreachable")
+        }
         sends += clock() to Triple(host, port, data)
     }
 
@@ -80,6 +85,23 @@ class UdpLanScannerTest {
         assertNull(parseDiscoveryJson("{{"))
         assertNull(parseDiscoveryJson("{\"ip\":\"1.2.3.4\"}"))
         assertNull(parseDiscoveryJson("[1,2]"))
+    }
+
+    @Test
+    fun failedBroadcastKeepsTheScanRunning() = runTest {
+        val factory = FakeUdpFactory()
+        factory.open(UdpLanScanner.PROBE_SOURCE_PORT).failingSends = 1
+        factory.open(6666)
+        val scanner = scannerOf(factory)
+        val devices = CompletableDeferred<List<DiscoveredDevice>>()
+        val job = backgroundScope.launch { devices.complete(scanner.scan().toList()) }
+
+        advanceTimeBy(5_000)
+        factory.sockets.getValue(6666).datagrams.send(UdpDatagram(SCHEMA_JSON.toByteArray(), "192.168.1.23", 6666))
+        advanceTimeBy(10_000)
+        job.join()
+        assertEquals(listOf(SCHEMA_DEVICE), devices.await())
+        assertEquals(2, factory.sockets.getValue(UdpLanScanner.PROBE_SOURCE_PORT).sends.size)
     }
 
     @Test

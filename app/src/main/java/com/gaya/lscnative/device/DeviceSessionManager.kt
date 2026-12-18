@@ -7,6 +7,8 @@ import com.gaya.lscnative.core.tuya.LanDeviceConnection
 import com.gaya.lscnative.data.DeviceStore
 import com.gaya.lscnative.data.KeyVault
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -126,7 +128,10 @@ class DeviceSessionManager(
     }
 
     private fun persistCachedDps(deviceId: String, dps: Map<Int, DpValue>) {
-        if (knownDevices.value[deviceId]?.cachedDps == dps) return
+        if (knownDevices.value[deviceId]?.cachedDps == dps) {
+            pendingDpsWrites.remove(deviceId)
+            return
+        }
         if (pendingDpsWrites.put(deviceId, dps) != null) return
         scope.launch {
             delay(DPS_PERSIST_DEBOUNCE_MILLIS)
@@ -153,17 +158,16 @@ class DeviceSessionManager(
                 continue
             }
             val connection = connectionFactory(device, plainKey)
-            val initialDps = try {
+            try {
                 connection.open().getOrThrow()
-                connection.queryDps().getOrThrow()
             } catch (throwable: Throwable) {
                 runCatching { connection.close() }
                 backoffMillis = awaitRetry(session, backoffMillis, device.cachedDps)
                 continue
             }
-            backoffMillis = INITIAL_BACKOFF_MILLIS
+            val connectedAt = TimeSource.Monotonic.markNow()
             session.attach(connection)
-            publishOnline(session, device.cachedDps + initialDps)
+            publishOnline(session, device.cachedDps)
             try {
                 supervise(session, connection)
             } catch (cancelled: CancellationException) {
@@ -173,6 +177,7 @@ class DeviceSessionManager(
                 session.detach(connection)
                 session.publish(offlineStatus(session, session.status.value.dps))
             }
+            if (connectedAt.elapsedNow() >= STABLE_CONNECTION) backoffMillis = INITIAL_BACKOFF_MILLIS
             backoffMillis = awaitRetry(session, backoffMillis, session.status.value.dps)
         }
     }
@@ -290,5 +295,6 @@ class DeviceSessionManager(
         private const val HEARTBEAT_INTERVAL_MILLIS = 30_000L
         private const val HEARTBEAT_MISS_LIMIT = 3
         private const val DPS_PERSIST_DEBOUNCE_MILLIS = 3_000L
+        private val STABLE_CONNECTION = HEARTBEAT_INTERVAL_MILLIS.milliseconds
     }
 }

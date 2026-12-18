@@ -38,25 +38,42 @@ class DeviceRepositoryImpl(
             multicastLock.release()
         }
     }.transform { discovered ->
-        refreshDeviceAddress(discovered)
         emit(discovered)
+        refreshDeviceAddress(discovered)
     }
 
     private suspend fun refreshDeviceAddress(discovered: DiscoveredDevice) {
         val stored = devices.first().firstOrNull { it.id == discovered.gwId } ?: return
-        val announcedVersion = TuyaProtocolVersion.fromWire(discovered.version)
-        if (stored.ip == discovered.ip && stored.protocolVersion == announcedVersion) return
+        val announced = stored.copy(
+            ip = discovered.ip,
+            protocolVersion = TuyaProtocolVersion.fromWire(discovered.version) ?: stored.protocolVersion,
+        )
+        if (announced.ip == stored.ip && announced.protocolVersion == stored.protocolVersion) return
+        if (!answersWithStoredKey(announced)) return
         deviceStore.mutateDevices { list ->
             list.map { device ->
-                if (device.id != discovered.gwId) {
+                if (device.id != announced.id) {
                     device
                 } else {
-                    device.copy(
-                        ip = discovered.ip,
-                        protocolVersion = announcedVersion ?: device.protocolVersion,
-                    )
+                    device.copy(ip = announced.ip, protocolVersion = announced.protocolVersion)
                 }
             }
+        }
+    }
+
+    private suspend fun answersWithStoredKey(device: StoredDevice): Boolean {
+        if (device.localKeyEncrypted.isEmpty()) return false
+        val connection = try {
+            connectionFactory(device, keyVault.open(device.localKeyEncrypted))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (throwable: Throwable) {
+            return false
+        }
+        return try {
+            connection.open().isSuccess
+        } finally {
+            runCatching { connection.close() }
         }
     }
 

@@ -17,7 +17,7 @@ object LanIpv4 {
         if (parts.size != 4) return null
         val octets = IntArray(4)
         for ((index, part) in parts.withIndex()) {
-            if (part.isEmpty() || part.length > 3) return null
+            if (part.isEmpty() || part.length > 3 || part.any { it !in '0'..'9' }) return null
             if (part.length > 1 && part[0] == '0') return null
             val value = part.toIntOrNull() ?: return null
             if (value !in 0..255) return null

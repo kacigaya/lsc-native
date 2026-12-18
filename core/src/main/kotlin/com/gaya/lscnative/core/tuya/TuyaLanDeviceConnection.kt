@@ -150,6 +150,7 @@ class TuyaLanDeviceConnection(
             return withTimeout(responseTimeoutMillis) { request.waiter.await() }
         } catch (t: Throwable) {
             pending.compareAndSet(request, null)
+            if (t is TimeoutCancellationException) failConnection(TuyaProtocolException("device response timed out", t))
             throw t
         }
     }

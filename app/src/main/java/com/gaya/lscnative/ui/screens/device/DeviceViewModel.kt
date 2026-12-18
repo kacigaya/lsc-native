@@ -32,6 +32,8 @@ class DeviceViewModel(
 ) : ViewModel() {
 
     private val pending = MutableStateFlow<Map<Int, DpValue>>(emptyMap())
+    private val latestRequest = mutableMapOf<Int, Long>()
+    private var requestCount = 0L
     private val messages = Channel<SnackbarMessage>(Channel.BUFFERED)
     val uiMessages: Flow<SnackbarMessage> = messages.receiveAsFlow()
     private val close = Channel<Unit>(Channel.BUFFERED)
@@ -47,9 +49,11 @@ class DeviceViewModel(
 
     fun setDp(dpId: Int, value: DpValue) {
         pending.update { values -> values + (dpId to value) }
+        val request = ++requestCount
+        latestRequest[dpId] = request
         viewModelScope.launch {
             val result = deviceRepository.setDp(deviceId, dpId, value)
-            pending.update { values -> values - dpId }
+            if (latestRequest.remove(dpId, request)) pending.update { values -> values - dpId }
             result.fold(
                 onSuccess = { messages.send(SnackbarMessage(R.string.command_sent)) },
                 onFailure = { error ->

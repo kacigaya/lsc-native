@@ -3,7 +3,6 @@ package com.gaya.lscnative.data
 import com.gaya.lscnative.automation.SceneAlarmScheduler
 import com.gaya.lscnative.automation.SceneRunner
 import com.gaya.lscnative.core.model.Scene
-import com.gaya.lscnative.core.model.Schedule
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 
@@ -29,14 +28,6 @@ class SceneRepositoryImpl(
         val scene = sceneStore.scenes().first().firstOrNull { it.id == sceneId }
             ?: return Result.failure(IllegalArgumentException("scene not stored: $sceneId"))
         return sceneRunner.run(scene)
-    }
-
-    override suspend fun applySchedule(sceneId: String, schedule: Schedule?) {
-        val updated = sceneStore.mutateScenes { stored ->
-            stored.map { scene -> if (scene.id == sceneId) scene.copy(schedule = schedule) else scene }
-        }
-        val scene = updated.firstOrNull { it.id == sceneId } ?: return
-        reschedule(scene)
     }
 
     private fun reschedule(scene: Scene) {

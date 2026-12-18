@@ -54,6 +54,13 @@ class DeviceImportTest {
     }
 
     @Test
+    fun `malformed files do not echo their content`() {
+        val result = parseDeviceImport("""{"devices": [{"id": "a", "localKey": "SENTINELKEY0001", "name": 5x}]}""")
+
+        assertEquals("the file is not a valid device list", result.exceptionOrNull()?.message)
+    }
+
+    @Test
     fun `rejects a file without the devices field`() {
         val result = parseDeviceImport("""{"items": []}""")
 
