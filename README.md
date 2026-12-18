@@ -96,8 +96,8 @@ keys is the one deliberate cloud contact this app ever makes.
 3. The app contacts the vendor account cloud (`a1.tuyaeu.com`) once, copies
    every device with its local key, and adds them. The password is used once
    and is never stored; only the device keys are kept, wrapped by the Android
-   Keystore. Already saved devices are skipped, and the next scan fills in each
-   device address.
+   Keystore. Already saved devices are skipped. The Devices screen then scans the
+   network to fill in each device address.
 
 **On a computer (alternative).**
 
@@ -128,6 +128,12 @@ when adding.
   (undocumented native format); commands use the stored local key. Firmware
   3.3 follows the interop-proven open-source path; 3.4/3.5 control should be
   validated against a real device before relying on it.
+- Discovery announcements are not authenticated. A scan saves the address of
+  a device that has no confirmed address, and the app marks it confirmed only
+  after the device answers with data decrypted by its stored key. A confirmed
+  address moves only when the device answers at the new address. Announcements
+  that claim protocol 3.1 are ignored, because 3.1 status replies are not
+  encrypted; add a 3.1 device with manual entry.
 - Scheduled scenes use inexact alarms (no `SCHEDULE_EXACT_ALARM` permission by
   design). In Doze the system may fire them a few minutes late; the alarm
   chain survives boot, app update, and clock or timezone changes.

@@ -133,7 +133,9 @@ class TuyaLanDeviceConnection(
                 TuyaCommand.statusQueryCommand(version),
                 TuyaPayloadCodec.statusQueryJson(version, devId, unixSeconds()),
             )
+            if (response.retCode != 0L) throw TuyaProtocolException("device returned error code ${response.retCode}")
             val dps = TuyaPayloadCodec.parseDps(String(response.payload, Charsets.UTF_8))
+                ?.takeIf { it.isNotEmpty() }
                 ?: throw TuyaProtocolException("device returned no dps")
             incoming.send(dps)
             beatAcknowledged = true

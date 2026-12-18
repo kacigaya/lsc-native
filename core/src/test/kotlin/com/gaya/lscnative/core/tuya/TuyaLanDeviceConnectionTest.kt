@@ -121,6 +121,32 @@ class TuyaLanDeviceConnectionTest {
     }
 
     @Test
+    fun openFailsWhenThePeerEchoesTheRequest() = runTest {
+        val fake = FakeDeviceSocket(TuyaProtocolVersion.V3_3, CLASSIC_KEY)
+        fake.respondTo = { request -> request }
+        val connection = connectionOf(backgroundScope, fake, TuyaProtocolVersion.V3_3)
+
+        assertTrue(connection.open().isFailure)
+    }
+
+    @Test
+    fun openFailsWhenTheDeviceReportsNoDataPoints() = runTest {
+        val fake = FakeDeviceSocket(TuyaProtocolVersion.V3_3, CLASSIC_KEY)
+        fake.respondTo = { request ->
+            TuyaFrameCodec.encodeResponse(
+                TuyaProtocolVersion.V3_3,
+                ClassicFrame.parseHeader(request).seq,
+                ClassicFrame.parseHeader(request).cmd,
+                "{\"devId\":\"dev001\",\"dps\":{}}",
+                CLASSIC_KEY,
+            )
+        }
+        val connection = connectionOf(backgroundScope, fake, TuyaProtocolVersion.V3_3)
+
+        assertTrue(connection.open().isFailure)
+    }
+
+    @Test
     fun timedOutRequestRetiresTheConnection() = runTest {
         val fake = FakeDeviceSocket(TuyaProtocolVersion.V3_3, CLASSIC_KEY)
         val connection = connectionOf(backgroundScope, fake, TuyaProtocolVersion.V3_3)

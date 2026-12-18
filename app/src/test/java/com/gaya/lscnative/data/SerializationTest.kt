@@ -40,6 +40,14 @@ class SerializationTest {
     }
 
     @Test
+    fun `stored devices without the verified flag stay verified`() {
+        val legacy = DeviceStore.decodeDevices("[{\"id\":\"dev-1\",\"name\":\"n\",\"ip\":\"10.0.0.5\"}]")
+        assertEquals(true, legacy.single().addressVerified)
+        val unverified = listOf(StoredDevice(id = "dev-1", name = "n", ip = "10.0.0.5", addressVerified = false))
+        assertEquals(unverified, DeviceStore.decodeDevices(DeviceStore.encodeDevices(unverified)))
+    }
+
+    @Test
     fun `device json tolerates missing optional fields`() {
         val decoded = DeviceStore.decodeDevices("[{\"id\":\"dev-1\",\"name\":\"n\",\"ip\":\"10.0.0.5\"}]")
         assertEquals(listOf(StoredDevice(id = "dev-1", name = "n", ip = "10.0.0.5")), decoded)

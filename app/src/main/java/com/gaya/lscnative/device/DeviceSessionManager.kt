@@ -107,6 +107,7 @@ class DeviceSessionManager(
         val connection = connectionFactory(device, plainKey)
         return try {
             connection.open().getOrThrow()
+            markAddressVerified(device)
             operation(connection)
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -114,6 +115,23 @@ class DeviceSessionManager(
             Result.failure(throwable)
         } finally {
             runCatching { connection.close() }
+        }
+    }
+
+    private suspend fun markAddressVerified(connected: StoredDevice) {
+        if (connected.addressVerified) return
+        deviceStore.mutateDevices { stored ->
+            stored.map { device ->
+                val sameEndpoint = device.id == connected.id &&
+                    device.ip == connected.ip &&
+                    device.protocolVersion == connected.protocolVersion &&
+                    device.localKeyEncrypted == connected.localKeyEncrypted
+                if (sameEndpoint) {
+                    device.copy(addressVerified = true)
+                } else {
+                    device
+                }
+            }
         }
     }
 
@@ -169,6 +187,7 @@ class DeviceSessionManager(
                 backoffMillis = awaitRetry(session, backoffMillis, device.cachedDps)
                 continue
             }
+            markAddressVerified(device)
             val connectedAt = TimeSource.Monotonic.markNow()
             session.attach(connection)
             publishOnline(session, device.cachedDps)
