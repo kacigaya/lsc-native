@@ -1,9 +1,7 @@
 package com.gaya.lscnative
 
-import android.app.UiModeManager
 import android.content.res.Configuration
 import android.graphics.Color
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -11,9 +9,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
 import app.kit.theme.ThemeMode
+import app.kit.theme.setAppNightMode
 import com.gaya.lscnative.di.AppGraph
 import com.gaya.lscnative.ui.navigation.LscNavHost
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 private val LIGHT_SCRIM = Color.argb(0xe6, 0xff, 0xff, 0xff)
 private val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
@@ -22,16 +23,18 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val settings = AppGraph.get(applicationContext).settingsRepository
-        enableEdgeToEdge()
+        applyTheme(runBlocking { settings.themeMode.first() })
         lifecycleScope.launch {
-            settings.themeMode.collect { mode ->
-                applySystemBars(mode)
-                applyNightMode(mode)
-            }
+            settings.themeMode.collect { mode -> applyTheme(mode) }
         }
         setContent {
             LscNavHost()
         }
+    }
+
+    private fun applyTheme(mode: ThemeMode) {
+        applySystemBars(mode)
+        setAppNightMode(this, mode)
     }
 
     private fun applySystemBars(mode: ThemeMode) {
@@ -45,16 +48,5 @@ class MainActivity : ComponentActivity() {
         ThemeMode.System -> resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         ThemeMode.Light -> false
         ThemeMode.Dark -> true
-    }
-
-    private fun applyNightMode(mode: ThemeMode) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-        getSystemService(UiModeManager::class.java).setApplicationNightMode(
-            when (mode) {
-                ThemeMode.System -> UiModeManager.MODE_NIGHT_AUTO
-                ThemeMode.Light -> UiModeManager.MODE_NIGHT_NO
-                ThemeMode.Dark -> UiModeManager.MODE_NIGHT_YES
-            },
-        )
     }
 }
